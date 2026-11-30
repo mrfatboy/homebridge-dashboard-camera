@@ -48,7 +48,7 @@ function validateVariables(input: unknown): DashboardVariables {
 
   const result: DashboardVariables = {};
   for (const [name, value] of entries) {
-    if (!VARIABLE_NAME_PATTERN.test(name)) {
+    if (!VARIABLE_NAME_PATTERN.test(name) || ['__proto__', 'constructor', 'prototype'].includes(name)) {
       throw new Error(`Invalid variable name: "${name}".`);
     }
     result[name] = validateVariableValue(value, name);

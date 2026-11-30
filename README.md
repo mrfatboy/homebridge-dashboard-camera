@@ -57,6 +57,29 @@ Existing single-camera configurations using the top-level `cameraId` remain supp
 
 Removing a camera from the configuration unregisters its cached Homebridge accessory. Duplicate or invalid IDs are skipped and reported in the Homebridge log.
 
+## Authenticated HTTP API
+
+The optional HTTP API is disabled by default. Enable it in the Dashboard Camera editor, generate a bearer token, choose a bind address, and save the settings. Restart Homebridge to apply changes.
+
+The default bind address is `127.0.0.1`, which permits local access only. To allow trusted LAN clients, select the Homebridge server's LAN IP address. The API accepts IP addresses only; it does not resolve hostnames. The default port is `8585`.
+
+Every request requires an authorization header:
+
+```http
+Authorization: Bearer YOUR_TOKEN
+```
+
+Endpoints:
+
+- `GET /api/cameras` — list configured cameras.
+- `GET /api/cameras/:cameraId` — get camera information.
+- `GET /api/cameras/:cameraId/variables` — read all variables.
+- `GET /api/cameras/:cameraId/variables/:name` — read one variable.
+- `POST /api/cameras/:cameraId/variables` — update multiple variables using a JSON object.
+- `POST /api/cameras/:cameraId/variables/:name` — update one variable using a JSON object containing a `value` property.
+
+Variable values must be strings, finite numbers, or booleans. Requests are limited to 16 KB. API updates are validated before they are persisted. The API uses HTTP, so bearer tokens are not encrypted in transit; use it only on a trusted network or through a secure VPN/tunnel.
+
 ## Current limitations
 
 - Cameras currently share the default dashboard template; per-camera template editing and persistence are planned for a later phase.

@@ -18,6 +18,34 @@
     </div>
   </header>
 
+  <section class="api-settings" aria-labelledby="api-settings-title">
+    <h2 id="api-settings-title">HTTP API</h2>
+    <p class="api-settings-help">Expose dashboard variables to trusted devices and services. The API is disabled by default.</p>
+    <div class="api-settings-grid">
+      <label class="api-setting api-enabled-setting">
+        <input id="api-enabled" type="checkbox">
+        <span>Enable API</span>
+      </label>
+      <label class="api-setting">
+        <span>Bind address</span>
+        <input id="api-bind-address" class="form-control" type="text" value="127.0.0.1" autocomplete="off">
+      </label>
+      <label class="api-setting">
+        <span>Port</span>
+        <input id="api-port" class="form-control" type="number" min="1" max="65535" value="8585">
+      </label>
+      <label class="api-setting api-token-setting">
+        <span>Bearer token</span>
+        <input id="api-token" class="form-control" type="text" minlength="32" maxlength="512" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="api-token-actions">
+        <button id="generate-api-token" class="btn btn-secondary" type="button">Generate Token</button>
+        <button id="save-api-settings" class="btn btn-primary" type="button">Save API Settings</button>
+      </div>
+    </div>
+    <p class="api-settings-help">Use an IP address for the bind address. 127.0.0.1 allows local access only; use a specific LAN address for network access. HTTP does not encrypt the token in transit.</p>
+  </section>
+
   <section class="editor-workspace" aria-label="Dashboard template workspace">
     <div class="editor-toolbar" role="toolbar" aria-label="Template editing tools">
       <div class="toolbar-group">

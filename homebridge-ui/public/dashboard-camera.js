@@ -3,6 +3,12 @@
   const WIDTH = 1920;
   const HEIGHT = 1080;
   const cameraSelect = document.getElementById('camera-select');
+  const apiEnabledInput = document.getElementById('api-enabled');
+  const apiBindAddressInput = document.getElementById('api-bind-address');
+  const apiPortInput = document.getElementById('api-port');
+  const apiTokenInput = document.getElementById('api-token');
+  const generateApiTokenButton = document.getElementById('generate-api-token');
+  const saveApiSettingsButton = document.getElementById('save-api-settings');
   const addCameraButton = document.getElementById('add-camera');
   const deleteCameraButton = document.getElementById('delete-camera');
   const addCameraDialog = document.getElementById('add-camera-dialog');
@@ -81,7 +87,7 @@
     deleteCameraButton.disabled = cameraIds.length === 0;
   }
 
-  async function saveCameraConfiguration(nextCameras, selectedCameraId) {
+  async function savePlatformConfiguration(platformPatch) {
     if (!window.homebridge
       || typeof window.homebridge.updatePluginConfig !== 'function'
       || typeof window.homebridge.savePluginConfig !== 'function') {
@@ -90,22 +96,55 @@
 
     const updatedBlocks = pluginConfigBlocks.map(block => ({ ...block }));
     const platformIndex = updatedBlocks.findIndex(block => block.platform === 'DashboardCamera');
-
     if (platformIndex === -1) {
-      updatedBlocks.push({ platform: 'DashboardCamera', cameras: nextCameras });
+      updatedBlocks.push({ platform: 'DashboardCamera', ...platformPatch });
     } else {
-      updatedBlocks[platformIndex] = {
-        ...updatedBlocks[platformIndex],
-        cameras: nextCameras,
-      };
+      updatedBlocks[platformIndex] = { ...updatedBlocks[platformIndex], ...platformPatch };
     }
 
     await window.homebridge.updatePluginConfig(updatedBlocks);
     await window.homebridge.savePluginConfig();
     pluginConfigBlocks = updatedBlocks;
+    return updatedBlocks.find(block => block.platform === 'DashboardCamera');
+  }
 
-    const platformConfig = updatedBlocks.find(block => block.platform === 'DashboardCamera');
+  async function saveCameraConfiguration(nextCameras, selectedCameraId) {
+    const platformConfig = await savePlatformConfiguration({ cameras: nextCameras });
     renderCameraSelector(getCameraIds(platformConfig), selectedCameraId);
+  }
+
+  function loadApiSettings(platformConfig) {
+    const settings = platformConfig?.api && typeof platformConfig.api === 'object'
+      ? platformConfig.api
+      : {};
+    apiEnabledInput.checked = settings.enabled === true;
+    apiBindAddressInput.value = typeof settings.bindAddress === 'string' ? settings.bindAddress : '127.0.0.1';
+    apiPortInput.value = String(Number.isInteger(settings.port) ? settings.port : 8585);
+    apiTokenInput.value = typeof settings.token === 'string' ? settings.token : '';
+  }
+
+  async function saveApiSettings() {
+    const bindAddress = apiBindAddressInput.value.trim();
+    const port = Number(apiPortInput.value);
+    const token = apiTokenInput.value.trim();
+
+    if (!bindAddress) throw new Error('Enter an IP address for the API bind address.');
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error('API port must be between 1 and 65535.');
+    }
+    if (apiEnabledInput.checked && (token.length < 32 || token.length > 512)) {
+      throw new Error('Generate a bearer token containing at least 32 characters before enabling the API.');
+    }
+
+    await savePlatformConfiguration({
+      api: {
+        enabled: apiEnabledInput.checked,
+        bindAddress,
+        port,
+        token,
+      },
+    });
+    showStatus('API settings saved. Restart Homebridge to apply the changes.');
   }
 
   async function addCamera(cameraId) {
@@ -771,6 +810,7 @@
       pluginConfigBlocks = await window.homebridge.getPluginConfig();
       const platformConfig = pluginConfigBlocks.find(block => block.platform === 'DashboardCamera');
       const cameraIds = getCameraIds(platformConfig);
+      loadApiSettings(platformConfig);
       renderCameraSelector(cameraIds, cameraIds[0]);
       addCameraButton.disabled = false;
       showStatus(cameraIds.length === 0
@@ -785,6 +825,24 @@
   }
 
   cameraSelect.addEventListener('change', () => selectCamera(cameraSelect.value));
+
+  generateApiTokenButton.addEventListener('click', () => {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    apiTokenInput.value = [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
+    showStatus('Generated a new 256-bit API bearer token. Save API Settings to apply it.');
+  });
+
+  saveApiSettingsButton.addEventListener('click', async () => {
+    saveApiSettingsButton.disabled = true;
+    try {
+      await saveApiSettings();
+    } catch (error) {
+      showStatus(`Could not save API settings: ${error.message || 'Unknown error'}`);
+    } finally {
+      saveApiSettingsButton.disabled = false;
+    }
+  });
 
   addCameraButton.addEventListener('click', () => {
     addCameraInput.value = '';

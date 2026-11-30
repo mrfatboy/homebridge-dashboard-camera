@@ -14,6 +14,16 @@
         "type": "string",
         "default": "Dashboard Camera"
       },
+      "api": {
+        "title": "HTTP API",
+        "type": "object",
+        "properties": {
+          "enabled": { "title": "Enable API", "type": "boolean", "default": false },
+          "bindAddress": { "title": "Bind Address", "type": "string", "default": "127.0.0.1" },
+          "port": { "title": "Port", "type": "integer", "minimum": 1, "maximum": 65535, "default": 8585 },
+          "token": { "title": "Bearer Token", "type": "string", "minLength": 32, "maxLength": 512 }
+        }
+      },
       "cameras": {
         "title": "Cameras",
         "type": "array",

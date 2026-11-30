@@ -1,6 +1,9 @@
 import type { API, DynamicPlatformPlugin, Logging, PlatformAccessory, PlatformConfig } from 'homebridge';
 
 import { DashboardCameraAccessory } from './camera-accessory.js';
+import { DashboardCameraApiServer } from './api-server.js';
+import { DashboardVariableStore } from './variable-engine.js';
+import path from 'node:path';
 
 export const PLUGIN_NAME = 'homebridge-dashboard-camera';
 export const PLATFORM_NAME = 'DashboardCamera';
@@ -14,12 +17,19 @@ interface DashboardCameraConfig extends PlatformConfig {
   // Retained for backward compatibility with existing single-camera configurations.
   cameraId?: string;
   cameraName?: string;
+  api?: {
+    enabled?: boolean;
+    bindAddress?: string;
+    port?: number;
+    token?: string;
+  };
 }
 
 const CAMERA_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,63}$/;
 
 export class DashboardCameraPlatform implements DynamicPlatformPlugin {
   private readonly cachedAccessories = new Map<string, PlatformAccessory>();
+  private apiServer?: DashboardCameraApiServer;
 
   constructor(
     private readonly log: Logging,
@@ -28,6 +38,10 @@ export class DashboardCameraPlatform implements DynamicPlatformPlugin {
   ) {
     this.api.on('didFinishLaunching', () => {
       this.startCameras();
+      this.startApiServer();
+    });
+    this.api.on('shutdown', () => {
+      this.apiServer?.stop();
     });
   }
 
@@ -48,6 +62,41 @@ export class DashboardCameraPlatform implements DynamicPlatformPlugin {
     return [{
       cameraId: this.config.cameraId,
     }];
+  }
+
+  private startApiServer(): void {
+    const settings = this.config.api;
+    if (settings?.enabled !== true) {
+      return;
+    }
+
+    const storageDirectory = path.join(this.api.user.storagePath(), 'homebridge-dashboard-camera');
+    const variableStore = new DashboardVariableStore(path.join(storageDirectory, 'variables.json'));
+    this.apiServer = new DashboardCameraApiServer(
+      this.log,
+      {
+        bindAddress: settings.bindAddress ?? '127.0.0.1',
+        port: settings.port ?? 8585,
+        token: settings.token ?? '',
+      },
+      () => {
+        const ids = new Set<string>();
+        for (const camera of this.getCameraConfigs()) {
+          const cameraId = camera.cameraId?.trim();
+          if (cameraId && CAMERA_ID_PATTERN.test(cameraId)) {
+            ids.add(cameraId);
+          }
+        }
+        return [...ids];
+      },
+      variableStore,
+    );
+
+    void this.apiServer.start().catch(error => {
+      this.log.error('Could not start Dashboard Camera API:', error instanceof Error ? error.message : String(error));
+      this.apiServer?.stop();
+      this.apiServer = undefined;
+    });
   }
 
   private startCameras(): void {
