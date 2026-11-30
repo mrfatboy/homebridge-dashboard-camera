@@ -273,13 +273,17 @@
   }
 
   function onCanvasDoubleClick(event) {
-    const elementId = event.target.dataset.elementId;
+    const target = event.target instanceof Element
+      ? event.target.closest('[data-element-id]')
+      : null;
+    const elementId = target?.getAttribute('data-element-id') || selectedElementId;
     const element = elementId ? findElement(elementId) : null;
 
     if (element?.type !== 'text') {
       return;
     }
 
+    event.preventDefault();
     openTextEditor(element);
   }
 
@@ -288,12 +292,23 @@
       return;
     }
 
-    const point = canvasPoint(event);
     const target = event.target;
+    const clickedElementId = target.dataset.elementId || null;
+    const clickedElement = clickedElementId ? findElement(clickedElementId) : null;
+
+    // Pointer-down click counts remain reliable even when selection rendering
+    // replaces the SVG node between the first and second click.
+    if (event.detail >= 2 && clickedElement?.type === 'text') {
+      event.preventDefault();
+      openTextEditor(clickedElement);
+      return;
+    }
+
+    const point = canvasPoint(event);
     const isResize = target.dataset.role === 'resize';
     const elementId = isResize
       ? selectedElementId
-      : target.dataset.elementId || null;
+      : clickedElementId;
 
     if (!elementId) {
       selectedElementId = null;
