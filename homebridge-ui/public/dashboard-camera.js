@@ -31,8 +31,10 @@
   const propertiesEmpty = document.getElementById('properties-empty');
   const propertiesFields = document.getElementById('properties-fields');
   const layersList = document.getElementById('layers-list');
-  const saveTemplateButton = document.getElementById('save-template');
-  const loadTemplateButton = document.getElementById('load-template');
+  const TEMPLATE_SAVE_DELAY_MS = 500;
+  const templateSaveTimers = new Map();
+  const templateSaveQueues = new Map();
+  const templateRevisions = new Map();
   const variablesList = document.getElementById('variables-list');
   const addVariableButton = document.getElementById('add-variable');
   const variableEditorDialog = document.getElementById('variable-editor-dialog');
@@ -59,6 +61,58 @@
 
   function showStatus(message) {
     editorStatus.textContent = message;
+  }
+
+  function scheduleTemplateSave(cameraId = activeCameraId) {
+    if (!cameraId || !templates.has(cameraId)) return;
+    const revision = (templateRevisions.get(cameraId) || 0) + 1;
+    templateRevisions.set(cameraId, revision);
+    const existingTimer = templateSaveTimers.get(cameraId);
+    if (existingTimer) clearTimeout(existingTimer);
+    showStatus('Dashboard changes will be saved automatically.');
+    const timer = setTimeout(() => {
+      templateSaveTimers.delete(cameraId);
+      void flushTemplateSave(cameraId, revision);
+    }, TEMPLATE_SAVE_DELAY_MS);
+    templateSaveTimers.set(cameraId, timer);
+  }
+
+  function flushTemplateSave(cameraId, revision = templateRevisions.get(cameraId)) {
+    const timer = templateSaveTimers.get(cameraId);
+    if (timer) {
+      clearTimeout(timer);
+      templateSaveTimers.delete(cameraId);
+    }
+    const template = templates.get(cameraId);
+    if (!cameraId || !template || !window.homebridge
+      || typeof window.homebridge.request !== 'function') {
+      if (activeCameraId === cameraId) showStatus('Template storage is unavailable.');
+      return Promise.resolve();
+    }
+    const snapshot = JSON.parse(JSON.stringify(template));
+    const previousSave = templateSaveQueues.get(cameraId) || Promise.resolve();
+    const savePromise = previousSave.catch(() => {}).then(() =>
+      window.homebridge.request('/save-template', { cameraId, template: snapshot })
+    );
+    templateSaveQueues.set(cameraId, savePromise);
+    return savePromise.then(() => {
+      if (activeCameraId === cameraId && revision === templateRevisions.get(cameraId)) {
+        showStatus('Saved dashboard changes for ' + cameraId + '.');
+      }
+    }).catch(error => {
+      if (activeCameraId === cameraId && revision === templateRevisions.get(cameraId)) {
+        showStatus('Could not automatically save the dashboard: ' + (error.message || 'Unknown error'));
+        if (window.homebridge.toast?.error) {
+          window.homebridge.toast.error(error.message || 'Could not save the dashboard template.');
+        }
+      }
+    });
+  }
+
+  function flushPendingTemplateSaves() {
+    for (const cameraId of templateSaveTimers.keys()) {
+      void flushTemplateSave(cameraId);
+    }
   }
 
   function getCameraIds(config) {
@@ -400,6 +454,7 @@
       visibilityButton.addEventListener('click', () => {
         element.visible = element.visible === false;
         renderCanvas();
+        scheduleTemplateSave();
         showStatus(`${getLayerLabel(element)} ${element.visible ? 'shown' : 'hidden'}.`);
       });
 
@@ -413,6 +468,7 @@
         if (index >= elements.length - 1) return;
         [elements[index], elements[index + 1]] = [elements[index + 1], elements[index]];
         renderCanvas();
+        scheduleTemplateSave();
         showStatus(`${getLayerLabel(element)} moved forward.`);
       });
 
@@ -426,6 +482,7 @@
         if (index <= 0) return;
         [elements[index], elements[index - 1]] = [elements[index - 1], elements[index]];
         renderCanvas();
+        scheduleTemplateSave();
         showStatus(`${getLayerLabel(element)} moved backward.`);
       });
 
@@ -516,6 +573,7 @@
 
         current[field.key] = value;
         renderCanvas();
+        scheduleTemplateSave();
       });
 
       label.appendChild(control);
@@ -574,6 +632,7 @@
     selectedElementId = element.id;
     renderCanvas();
     renderProperties();
+    scheduleTemplateSave();
     showStatus(`Added ${type}. Drag to move; drag the handle to resize.`);
   }
 
@@ -699,6 +758,7 @@
       element.y2 = Math.max(0, Math.min(HEIGHT, original.y2 + dy));
     }
 
+    dragState.moved = true;
     renderCanvas();
   }
 
@@ -706,7 +766,9 @@
     if (!dragState) {
       return;
     }
+    const moved = dragState.moved === true;
     dragState = null;
+    if (moved) scheduleTemplateSave();
     if (canvas.hasPointerCapture(event.pointerId)) {
       canvas.releasePointerCapture(event.pointerId);
     }
@@ -942,72 +1004,39 @@
     showStatus(`Added variable "${variableName}" to ${activeCameraId}.`);
   }
 
-  async function loadTemplate(cameraId = activeCameraId, force = false) {
-    if (!force && loadedCameraIds.has(cameraId)) {
-      return;
-    }
+  async function loadTemplate(cameraId = activeCameraId) {
+    if (loadedCameraIds.has(cameraId)) return true;
     if (!cameraId || !window.homebridge || typeof window.homebridge.request !== 'function') {
       showStatus('Template storage is unavailable.');
-      return;
+      return false;
     }
-
-    loadTemplateButton.disabled = true;
     try {
       const response = await window.homebridge.request('/load-template', { cameraId });
-      if (activeCameraId !== cameraId) {
-        return;
-      }
-
+      if (activeCameraId !== cameraId) return false;
       loadedCameraIds.add(cameraId);
       if (response?.template) {
         templates.set(cameraId, response.template);
         selectedElementId = null;
         renderCanvas();
         renderProperties();
-        showStatus(`Loaded saved template for ${cameraId}.`);
+        showStatus(\`Loaded saved template for \${cameraId}.\`);
       } else {
-        showStatus(`No saved template exists for ${cameraId}. Add elements and save when ready.`);
+        showStatus(\`No saved template exists for \${cameraId}. Add elements to begin.\`);
       }
+      return true;
     } catch (error) {
       if (activeCameraId === cameraId) {
-        showStatus(`Could not load the saved template: ${error.message || 'Unknown error'}`);
+        showStatus(\`Could not load the saved template: \${error.message || 'Unknown error'}\`);
       }
-    } finally {
-      if (activeCameraId === cameraId) {
-        loadTemplateButton.disabled = false;
-      }
-    }
-  }
-
-  async function saveTemplate() {
-    const template = currentTemplate();
-    if (!activeCameraId || !template || !window.homebridge || typeof window.homebridge.request !== 'function') {
-      showStatus('Template storage is unavailable.');
-      return;
-    }
-
-    saveTemplateButton.disabled = true;
-    try {
-      await window.homebridge.request('/save-template', {
-        cameraId: activeCameraId,
-        template,
-      });
-      loadedCameraIds.add(activeCameraId);
-      showStatus(`Saved template for ${activeCameraId}.`);
-      if (window.homebridge.toast?.success) {
-        window.homebridge.toast.success(`Template saved for ${activeCameraId}.`);
-      }
-    } catch (error) {
-      showStatus(`Could not save the template: ${error.message || 'Unknown error'}`);
-      if (window.homebridge.toast?.error) {
-        window.homebridge.toast.error(error.message || 'Could not save the template.');
-      }
-    } finally {
-      saveTemplateButton.disabled = !activeCameraId;
+      return false;
     }
   }
 
   function selectCamera(cameraId) {
+    const previousCameraId = activeCameraId;
+    if (previousCameraId && previousCameraId !== cameraId) {
+      void flushTemplateSave(previousCameraId);
+    }
     activeCameraId = cameraId;
     selectedElementId = null;
     renderProperties();
@@ -1017,9 +1046,10 @@
       addTextButton.disabled = true;
       addRectangleButton.disabled = true;
       addLineButton.disabled = true;
-      saveTemplateButton.disabled = true;
-      loadTemplateButton.disabled = true;
       addVariableButton.disabled = true;
+      addTextButton.disabled = true;
+      addRectangleButton.disabled = true;
+      addLineButton.disabled = true;
       cameraVariables.delete('');
       renderVariables();
       renderCanvas();
@@ -1038,14 +1068,17 @@
     addVariableButton.disabled = false;
     renderVariables();
     loadVariables(cameraId);
-    addTextButton.disabled = false;
-    addRectangleButton.disabled = false;
-    addLineButton.disabled = false;
-    saveTemplateButton.disabled = false;
-    loadTemplateButton.disabled = false;
+    addTextButton.disabled = true;
+    addRectangleButton.disabled = true;
+    addLineButton.disabled = true;
     renderCanvas();
     showStatus(`Selected ${cameraId}. Loading its saved template.`);
-    loadTemplate(cameraId);
+    loadTemplate(cameraId).then(loaded => {
+      if (activeCameraId !== cameraId) return;
+      addTextButton.disabled = !loaded;
+      addRectangleButton.disabled = !loaded;
+      addLineButton.disabled = !loaded;
+    });
   }
 
   async function initializeEditor() {
@@ -1200,6 +1233,7 @@
     textEditorDialog.close();
     renderCanvas();
     renderProperties();
+    scheduleTemplateSave();
     showStatus('Text updated.');
   });
 
@@ -1207,8 +1241,10 @@
   addTextButton.addEventListener('click', () => addElement('text'));
   addRectangleButton.addEventListener('click', () => addElement('rectangle'));
   addLineButton.addEventListener('click', () => addElement('line'));
-  saveTemplateButton.addEventListener('click', saveTemplate);
-  loadTemplateButton.addEventListener('click', () => loadTemplate(activeCameraId, true));
+  window.addEventListener('pagehide', flushPendingTemplateSaves);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushPendingTemplateSaves();
+  });
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
