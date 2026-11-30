@@ -1,0 +1,41 @@
+{
+  "name": "homebridge-dashboard-camera",
+  "displayName": "Homebridge Dashboard Camera",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Virtual HomeKit cameras that display configurable dashboard layouts.",
+  "author": "mrfatboy",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/mrfatboy/homebridge-dashboard-camera#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mrfatboy/homebridge-dashboard-camera.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mrfatboy/homebridge-dashboard-camera/issues"
+  },
+  "keywords": [
+    "homebridge-plugin",
+    "homebridge",
+    "camera",
+    "dashboard",
+    "supports-hap"
+  ],
+  "main": "dist/index.js",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || ^26.0.0",
+    "homebridge": "^1.8.0 || ^2.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
+  },
+  "devDependencies": {
+    "@types/node": "^26.2.0",
+    "homebridge": "^2.5.1",
+    "typescript": "^6.0.3"
+  }
+}
