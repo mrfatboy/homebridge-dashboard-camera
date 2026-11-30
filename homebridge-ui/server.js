@@ -6,6 +6,9 @@ const { randomUUID } = require('node:crypto');
   const { HomebridgePluginUiServer } = await import('@homebridge/plugin-ui-utils');
 
   const CAMERA_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,63}$/;
+  const VARIABLE_NAME_PATTERN = /^[a-zA-Z_][a-zA-Z0-9_.-]{0,63}$/;
+  const MAX_VARIABLES = 500;
+  const MAX_VARIABLE_STRING_LENGTH = 4096;
   const ELEMENT_ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
   const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
   const MAX_ELEMENTS = 500;
@@ -118,8 +121,15 @@ const { randomUUID } = require('node:crypto');
         'homebridge-dashboard-camera',
         'templates.json',
       );
+      this.variableStorageFile = path.join(
+        this.homebridgeStoragePath,
+        'homebridge-dashboard-camera',
+        'variables.json',
+      );
       this.onRequest('/load-template', this.handleLoadTemplate.bind(this));
       this.onRequest('/save-template', this.handleSaveTemplate.bind(this));
+      this.onRequest('/load-variables', this.handleLoadVariables.bind(this));
+      this.onRequest('/save-variables', this.handleSaveVariables.bind(this));
       this.ready();
     }
 
@@ -152,6 +162,110 @@ const { randomUUID } = require('node:crypto');
       }
 
       return store;
+    }
+
+    async readVariableStore() {
+      let content;
+      try {
+        content = await fs.readFile(this.variableStorageFile, 'utf8');
+      } catch (error) {
+        if (error.code === 'ENOENT') {
+          return { version: 1, cameras: {} };
+        }
+        throw new Error('Could not read saved dashboard variables.');
+      }
+
+      if (Buffer.byteLength(content, 'utf8') > MAX_STORAGE_BYTES) {
+        throw new Error('Saved dashboard variable data exceeds the size limit.');
+      }
+
+      let store;
+      try {
+        store = JSON.parse(content);
+      } catch {
+        throw new Error('Saved dashboard variable data is not valid JSON; it was not overwritten.');
+      }
+
+      if (!store || typeof store !== 'object' || Array.isArray(store)
+        || store.version !== 1 || !store.cameras
+        || typeof store.cameras !== 'object' || Array.isArray(store.cameras)) {
+        throw new Error('Saved dashboard variable data has an unsupported format; it was not overwritten.');
+      }
+
+      return store;
+    }
+
+    validateVariableMap(input) {
+      if (!input || typeof input !== 'object' || Array.isArray(input)) {
+        invalid('Variable values must be supplied as an object.');
+      }
+
+      const entries = Object.entries(input);
+      if (entries.length > MAX_VARIABLES) {
+        invalid(`A camera cannot contain more than ${MAX_VARIABLES} variables.`);
+      }
+
+      const variables = {};
+      for (const [name, value] of entries) {
+        if (!VARIABLE_NAME_PATTERN.test(name)
+          || ['__proto__', 'constructor', 'prototype'].includes(name)) {
+          invalid(`Invalid variable name: "${name}".`);
+        }
+        if (typeof value === 'string') {
+          if (value.length > MAX_VARIABLE_STRING_LENGTH) {
+            invalid(`Variable "${name}" exceeds the maximum string length.`);
+          }
+        } else if (!(typeof value === 'number' && Number.isFinite(value)) && typeof value !== 'boolean') {
+          invalid(`Variable "${name}" must be a string, finite number, or boolean.`);
+        }
+        variables[name] = value;
+      }
+      return variables;
+    }
+
+    async handleLoadVariables(payload) {
+      const cameraId = typeof payload?.cameraId === 'string' ? payload.cameraId.trim() : '';
+      if (!CAMERA_ID_PATTERN.test(cameraId)) {
+        invalid('A valid Camera ID is required.');
+      }
+
+      const store = await this.readVariableStore();
+      const stored = Object.hasOwn(store.cameras, cameraId) ? store.cameras[cameraId] : {};
+      return { variables: this.validateVariableMap(stored) };
+    }
+
+    async handleSaveVariables(payload) {
+      const cameraId = typeof payload?.cameraId === 'string' ? payload.cameraId.trim() : '';
+      if (!CAMERA_ID_PATTERN.test(cameraId)) {
+        invalid('A valid Camera ID is required.');
+      }
+
+      const variables = this.validateVariableMap(payload?.variables);
+      const store = await this.readVariableStore();
+      store.cameras[cameraId] = variables;
+
+      const serialized = JSON.stringify(store, null, 2) + '\\n';
+      if (Buffer.byteLength(serialized, 'utf8') > MAX_STORAGE_BYTES) {
+        invalid('The saved dashboard variables would exceed the storage size limit.');
+      }
+
+      const directory = path.dirname(this.variableStorageFile);
+      await fs.mkdir(directory, { recursive: true, mode: 0o700 });
+      const temporaryFile = `${this.variableStorageFile}.${process.pid}.${randomUUID()}.tmp`;
+
+      try {
+        await fs.writeFile(temporaryFile, serialized, {
+          encoding: 'utf8',
+          mode: 0o600,
+          flag: 'wx',
+        });
+        await fs.rename(temporaryFile, this.variableStorageFile);
+      } catch {
+        await fs.rm(temporaryFile, { force: true }).catch(() => {});
+        throw new Error('Could not save dashboard variables. Check Homebridge storage permissions.');
+      }
+
+      return { saved: true, variables };
     }
 
     async handleLoadTemplate(payload) {
