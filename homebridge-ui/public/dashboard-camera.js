@@ -41,6 +41,10 @@
   const variableTypeSelect = document.getElementById('variable-type');
   const variableValueInput = document.getElementById('variable-value');
   const cancelVariableEditButton = document.getElementById('cancel-variable-edit');
+  const deleteVariableDialog = document.getElementById('delete-variable-dialog');
+  const deleteVariableForm = document.getElementById('delete-variable-form');
+  const deleteVariableName = document.getElementById('delete-variable-name');
+  const cancelDeleteVariableButton = document.getElementById('cancel-delete-variable');
 
   const templates = new Map();
   const loadedCameraIds = new Set();
@@ -51,6 +55,7 @@
   let dragState = null;
   let lastTextPointerDown = null;
   let nextElementNumber = 1;
+  let pendingVariableDelete = null;
 
   function showStatus(message) {
     editorStatus.textContent = message;
@@ -825,23 +830,13 @@
         }
       });
 
-      deleteButton.addEventListener('click', async () => {
-        if (!window.confirm(`Delete variable "${originalName}" from ${activeCameraId}?`)) return;
-        const nextVariables = { ...variables };
-        delete nextVariables[originalName];
-        deleteButton.disabled = true;
-        try {
-          await window.homebridge.request('/save-variables', {
-            cameraId: activeCameraId,
-            variables: nextVariables,
-          });
-          cameraVariables.set(activeCameraId, nextVariables);
-          renderVariables();
-          showStatus(`Deleted variable "${originalName}" from ${activeCameraId}.`);
-        } catch (error) {
-          showStatus(`Could not delete variable: ${error.message || 'Unknown error'}`);
-          deleteButton.disabled = false;
-        }
+      deleteButton.addEventListener('click', () => {
+        pendingVariableDelete = {
+          cameraId: activeCameraId,
+          name: originalName,
+        };
+        deleteVariableName.textContent = originalName;
+        deleteVariableDialog.showModal();
       });
 
       row.append(nameInput, typeSelect, valueInput, saveButton, deleteButton);
@@ -1053,6 +1048,37 @@
 
   addVariableButton.addEventListener('click', openVariableEditor);
   cancelVariableEditButton.addEventListener('click', () => variableEditorDialog.close());
+  cancelDeleteVariableButton.addEventListener('click', () => {
+    pendingVariableDelete = null;
+    deleteVariableDialog.close();
+  });
+  deleteVariableForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!pendingVariableDelete) return;
+
+    const { cameraId, name } = pendingVariableDelete;
+    const variables = cameraVariables.get(cameraId) || {};
+    const nextVariables = { ...variables };
+    delete nextVariables[name];
+    const submitButton = deleteVariableForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+
+    try {
+      await window.homebridge.request('/save-variables', {
+        cameraId,
+        variables: nextVariables,
+      });
+      cameraVariables.set(cameraId, nextVariables);
+      pendingVariableDelete = null;
+      deleteVariableDialog.close();
+      if (activeCameraId === cameraId) renderVariables();
+      showStatus(`Deleted variable "${name}" from ${cameraId}.`);
+    } catch (error) {
+      showStatus(`Could not delete variable: ${error.message || 'Unknown error'}`);
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
   variableTypeSelect.addEventListener('change', () => {
     variableValueInput.value = variableTypeSelect.value === 'boolean'
       ? 'false'
