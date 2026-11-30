@@ -155,7 +155,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         '-loglevel', 'warning',
         '-loop', '1',
         '-framerate', String(video.fps),
-        '-i', imagePath,
+        '-i', streamImagePath,
         '-an', '-sn', '-dn',
         '-c:v', 'libx264',
         '-preset', 'ultrafast',
