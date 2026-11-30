@@ -6,7 +6,7 @@ Homebridge Dashboard Camera creates virtual HomeKit cameras that display dashboa
 
 ## Features
 
-- **Multiple cameras** – Create and manage independent dashboard cameras.
+- **Multiple dashboard cameras** – Create and manage independent dashboard cameras.
 - **Visual dashboard editor** – Add text, rectangles, and lines to create your dashboard.
 - **Customizable elements** – Change colors, fonts, sizes, alignment, and other properties.
 - **Automatic saving** – Dashboard changes are saved automatically.
