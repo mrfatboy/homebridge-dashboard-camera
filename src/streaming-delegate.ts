@@ -7,6 +7,8 @@ import type {
   PrepareStreamResponse,
   SnapshotRequest,
   SnapshotRequestCallback,
+  StartStreamRequest,
+  StreamRequestTypes,
   StreamingRequest,
   StreamRequestCallback,
 } from 'homebridge';
@@ -99,13 +101,13 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
   }
 
   handleStreamRequest(request: StreamingRequest, callback: StreamRequestCallback): void {
-    if (request.type === 'stop') {
+    if (request.type === StreamRequestTypes.STOP) {
       this.stopSession(request.sessionID);
       callback();
       return;
     }
 
-    if (request.type === 'reconfigure') {
+    if (request.type === StreamRequestTypes.RECONFIGURE) {
       callback();
       return;
     }
@@ -114,7 +116,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
   }
 
   private async startStreamInternal(
-    request: StreamingRequest & { type: 'start' },
+    request: StartStreamRequest,
     callback: StreamRequestCallback,
   ): Promise<void> {
     const session = this.pendingSessions.get(request.sessionID);
