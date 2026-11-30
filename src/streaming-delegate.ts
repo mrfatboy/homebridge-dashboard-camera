@@ -331,7 +331,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
             );
           }
 
-          if (!/^(demuxer|decoder|filter|encoder|muxer) (?:->|<-) type:video/.test(line)) {
+          if (!/^(demuxer|decoder|filter|encoder|muxer)\s+(?:->|<-)\s/.test(line)) {
             if (line.trim()) {
               this.log.debug('FFmpeg:', line.trim());
             }
