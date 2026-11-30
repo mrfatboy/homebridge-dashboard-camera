@@ -15,6 +15,7 @@
   const cancelTextEditButton = document.getElementById('cancel-text-edit');
   const propertiesEmpty = document.getElementById('properties-empty');
   const propertiesFields = document.getElementById('properties-fields');
+  const layersList = document.getElementById('layers-list');
 
   const templates = new Map();
   let activeCameraId = '';
@@ -185,17 +186,105 @@
 
     const template = currentTemplate();
     if (!template) {
+      renderLayers();
       return;
     }
 
     for (const element of template.elements) {
-      canvas.appendChild(drawElement(element));
+      if (element.visible !== false) {
+        canvas.appendChild(drawElement(element));
+      }
     }
 
     const selected = template.elements.find(element => element.id === selectedElementId);
-    if (selected) {
+    if (selected && selected.visible !== false) {
       drawSelection(selected);
     }
+
+    renderLayers();
+  }
+
+  function getLayerLabel(element) {
+    if (element.type === 'text') {
+      const text = element.text.trim();
+      return text ? `Text: ${text.slice(0, 32)}${text.length > 32 ? '…' : ''}` : 'Text';
+    }
+    return element.type === 'rectangle' ? 'Rectangle' : 'Line';
+  }
+
+  function renderLayers() {
+    layersList.replaceChildren();
+    const template = currentTemplate();
+    if (!template || template.elements.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'layers-empty';
+      empty.textContent = 'Add an element to create your first layer.';
+      layersList.appendChild(empty);
+      return;
+    }
+
+    const elements = template.elements;
+    [...elements].reverse().forEach(element => {
+      const index = elements.findIndex(item => item.id === element.id);
+      const row = document.createElement('div');
+      row.className = 'layer-row';
+      if (element.id === selectedElementId) {
+        row.classList.add('selected');
+      }
+
+      const selectButton = document.createElement('button');
+      selectButton.type = 'button';
+      selectButton.className = 'layer-select';
+      selectButton.textContent = getLayerLabel(element);
+      selectButton.setAttribute('aria-pressed', String(element.id === selectedElementId));
+      selectButton.addEventListener('click', () => {
+        selectedElementId = element.id;
+        renderCanvas();
+        renderProperties();
+        showStatus(`Selected ${getLayerLabel(element)}.`);
+      });
+
+      const visibilityButton = document.createElement('button');
+      visibilityButton.type = 'button';
+      visibilityButton.className = 'layer-action';
+      visibilityButton.textContent = element.visible === false ? 'Show' : 'Hide';
+      visibilityButton.setAttribute('aria-label', `${element.visible === false ? 'Show' : 'Hide'} ${getLayerLabel(element)}`);
+      visibilityButton.setAttribute('aria-pressed', String(element.visible !== false));
+      visibilityButton.addEventListener('click', () => {
+        element.visible = element.visible === false;
+        renderCanvas();
+        showStatus(`${getLayerLabel(element)} ${element.visible ? 'shown' : 'hidden'}.`);
+      });
+
+      const upButton = document.createElement('button');
+      upButton.type = 'button';
+      upButton.className = 'layer-action';
+      upButton.textContent = '↑';
+      upButton.setAttribute('aria-label', `Move ${getLayerLabel(element)} forward`);
+      upButton.disabled = index === elements.length - 1;
+      upButton.addEventListener('click', () => {
+        if (index >= elements.length - 1) return;
+        [elements[index], elements[index + 1]] = [elements[index + 1], elements[index]];
+        renderCanvas();
+        showStatus(`${getLayerLabel(element)} moved forward.`);
+      });
+
+      const downButton = document.createElement('button');
+      downButton.type = 'button';
+      downButton.className = 'layer-action';
+      downButton.textContent = '↓';
+      downButton.setAttribute('aria-label', `Move ${getLayerLabel(element)} backward`);
+      downButton.disabled = index === 0;
+      downButton.addEventListener('click', () => {
+        if (index <= 0) return;
+        [elements[index], elements[index - 1]] = [elements[index - 1], elements[index]];
+        renderCanvas();
+        showStatus(`${getLayerLabel(element)} moved backward.`);
+      });
+
+      row.append(selectButton, visibilityButton, upButton, downButton);
+      layersList.appendChild(row);
+    });
   }
 
 
@@ -333,6 +422,7 @@
       };
     }
 
+    element.visible = true;
     template.elements.push(element);
     selectedElementId = element.id;
     renderCanvas();
