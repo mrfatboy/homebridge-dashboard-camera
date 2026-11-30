@@ -75,6 +75,16 @@
       <p class="layers-help">Top layers appear in front of lower layers.</p>
       <div id="layers-list" class="layers-list"></div>
     </aside>
+    <aside id="variables-panel" class="variables-panel" aria-label="Dashboard variables">
+      <div class="variables-heading">
+        <h2>Variables</h2>
+        <button id="add-variable" class="btn btn-primary" type="button" disabled>Add Variable</button>
+      </div>
+      <p class="variables-help">Variables are saved separately for each camera and can be used in text placeholders such as {{garage_status}}.</p>
+      <div id="variables-list" class="variables-list">
+        <p class="variables-empty">Select a camera to load its variables.</p>
+      </div>
+    </aside>
     <aside id="element-properties" class="element-properties" aria-label="Selected element properties">
       <h2>Element Properties</h2>
       <p id="properties-empty" class="properties-empty">Select an element to edit its properties.</p>
@@ -101,6 +111,26 @@
         <div class="dialog-actions">
           <button id="cancel-delete-camera" class="btn btn-secondary" type="button">Cancel</button>
           <button class="btn btn-primary" type="submit">Delete Camera</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="variable-editor-dialog" class="text-editor-dialog" aria-labelledby="variable-editor-title">
+      <form id="variable-editor-form">
+        <h2 id="variable-editor-title">Add Variable</h2>
+        <label for="variable-name">Variable name</label>
+        <input id="variable-name" class="form-control" type="text" maxlength="64" required
+          pattern="[a-zA-Z_][a-zA-Z0-9_.-]{0,63}" autocomplete="off">
+        <label for="variable-type">Value type</label>
+        <select id="variable-type" class="form-control">
+          <option value="string">String</option>
+          <option value="number">Number</option>
+          <option value="boolean">Boolean</option>
+        </select>
+        <label for="variable-value">Value</label>
+        <input id="variable-value" class="form-control" type="text" maxlength="4096">
+        <div class="dialog-actions">
+          <button id="cancel-variable-edit" class="btn btn-secondary" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Variable</button>
         </div>
       </form>
     </dialog>
