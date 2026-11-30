@@ -119,6 +119,9 @@ export class DashboardCameraApiServer {
     if (isIP(this.options.bindAddress) === 0) {
       throw new Error('API bind address must be an IPv4 or IPv6 address.');
     }
+    if (this.options.bindAddress === '0.0.0.0' || this.options.bindAddress === '::') {
+      throw new Error('API bind address must be a specific interface address, not a wildcard address.');
+    }
 
     const server = createServer((request, response) => {
       void this.handleRequest(request, response);
