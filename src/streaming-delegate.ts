@@ -137,10 +137,18 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         this.variableStore.get(this.cameraId),
       ]);
       const image = await renderTemplateSnapshot(template, video.width, video.height, variables);
+      if (this.pendingSessions.get(request.sessionID) !== session) {
+        return;
+      }
 
       await mkdir(this.storageDirectory, { recursive: true, mode: 0o700 });
-      imagePath = path.join(this.storageDirectory, `stream-${randomUUID()}.jpg`);
-      await writeFile(imagePath, image, { mode: 0o600, flag: 'wx' });
+      const streamImagePath = path.join(this.storageDirectory, `stream-${randomUUID()}.jpg`);
+      imagePath = streamImagePath;
+      await writeFile(streamImagePath, image, { mode: 0o600, flag: 'wx' });
+      if (this.pendingSessions.get(request.sessionID) !== session) {
+        await rm(streamImagePath, { force: true });
+        return;
+      }
 
       const args = [
         '-hide_banner',
@@ -192,12 +200,12 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         }
         this.activeSessions.delete(request.sessionID);
         allocatedPorts.delete(session.localPort);
-        void rm(imagePath, { force: true }).catch(() => {});
+        void rm(streamImagePath, { force: true }).catch(() => {});
       });
 
       this.activeSessions.set(request.sessionID, {
         localPort: session.localPort,
-        imagePath,
+        imagePath: streamImagePath,
         process: child,
       });
       this.pendingSessions.delete(request.sessionID);
