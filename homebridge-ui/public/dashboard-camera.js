@@ -837,6 +837,20 @@
         };
         deleteVariableName.textContent = originalName;
         deleteVariableDialog.showModal();
+
+        const panelRect = document.getElementById('variables-panel').getBoundingClientRect();
+        const dialogRect = deleteVariableDialog.getBoundingClientRect();
+        const margin = 12;
+        const left = Math.max(margin, Math.min(
+          panelRect.left + (panelRect.width - dialogRect.width) / 2,
+          window.innerWidth - dialogRect.width - margin,
+        ));
+        const top = Math.max(margin, Math.min(
+          panelRect.top + 42,
+          window.innerHeight - dialogRect.height - margin,
+        ));
+        deleteVariableDialog.style.left = `${left}px`;
+        deleteVariableDialog.style.top = `${top}px`;
       });
 
       row.append(nameInput, typeSelect, valueInput, saveButton, deleteButton);
