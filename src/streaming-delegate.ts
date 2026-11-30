@@ -1,3 +1,5 @@
+import { StreamRequestTypes } from 'homebridge';
+
 import type {
   API,
   CameraStreamingDelegate,
@@ -8,7 +10,6 @@ import type {
   SnapshotRequest,
   SnapshotRequestCallback,
   StartStreamRequest,
-  StreamRequestTypes,
   StreamingRequest,
   StreamRequestCallback,
 } from 'homebridge';
