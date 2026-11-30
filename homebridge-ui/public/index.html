@@ -37,6 +37,17 @@
       </svg>
     </div>
     <p id="editor-status" class="editor-status" role="status">Loading configured cameras…</p>
+    <dialog id="text-editor-dialog" class="text-editor-dialog" aria-labelledby="text-editor-title">
+      <form id="text-editor-form">
+        <h2 id="text-editor-title">Edit Text</h2>
+        <label for="text-editor-input">Text content</label>
+        <textarea id="text-editor-input" rows="4" autofocus></textarea>
+        <div class="dialog-actions">
+          <button id="cancel-text-edit" class="btn btn-secondary" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save</button>
+        </div>
+      </form>
+    </dialog>
   </section>
 </main>
 
