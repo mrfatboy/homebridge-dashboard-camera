@@ -84,14 +84,16 @@ All API requests require the bearer token.
 
 ### API endpoints
 
+Replace `<your cameraId>` with the Camera ID configured in the plugin (for example, `DashCam1`). Replace `<your variable name>` with the name of the variable you want to access (for example, `garage_status`). Do not include the angle brackets in your actual request.
+
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/api/cameras` | List configured cameras |
-| GET | `/api/cameras/:cameraId` | Get camera information |
-| GET | `/api/cameras/:cameraId/variables` | Get all variables |
-| GET | `/api/cameras/:cameraId/variables/:name` | Get one variable |
-| POST | `/api/cameras/:cameraId/variables` | Update multiple variables |
-| POST | `/api/cameras/:cameraId/variables/:name` | Update one variable |
+| GET | `/api/cameras/<your cameraId>` | Get camera information |
+| GET | `/api/cameras/<your cameraId>/variables` | Get all variables |
+| GET | `/api/cameras/<your cameraId>/variables/<your variable name>` | Get one variable |
+| POST | `/api/cameras/<your cameraId>/variables` | Update multiple variables |
+| POST | `/api/cameras/<your cameraId>/variables/<your variable name>` | Update one variable |
 
 ### Example: Set API token
 
