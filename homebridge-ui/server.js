@@ -244,7 +244,7 @@ const { randomUUID } = require('node:crypto');
       const store = await this.readVariableStore();
       store.cameras[cameraId] = variables;
 
-      const serialized = JSON.stringify(store, null, 2) + '\\n';
+      const serialized = JSON.stringify(store, null, 2) + '\n';
       if (Buffer.byteLength(serialized, 'utf8') > MAX_STORAGE_BYTES) {
         invalid('The saved dashboard variables would exceed the storage size limit.');
       }
