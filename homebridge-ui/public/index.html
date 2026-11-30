@@ -1,0 +1,36 @@
+<link rel="stylesheet" href="dashboard-camera.css">
+
+<main class="dashboard-editor">
+  <header class="editor-header">
+    <div>
+      <h1>Dashboard Camera</h1>
+      <p class="editor-subtitle">Design the dashboard displayed by your virtual HomeKit cameras.</p>
+    </div>
+    <div class="editor-camera-control">
+      <label for="camera-select">Camera</label>
+      <select id="camera-select" class="form-control" disabled>
+        <option>Loading cameras…</option>
+      </select>
+    </div>
+  </header>
+
+  <section class="editor-workspace" aria-label="Dashboard template workspace">
+    <div class="workspace-toolbar">
+      <span class="workspace-title">Template canvas</span>
+      <span class="canvas-dimensions">1920 × 1080 · 16:9</span>
+    </div>
+    <div class="canvas-stage">
+      <svg id="template-canvas" viewBox="0 0 1920 1080" role="img"
+        aria-label="Empty 1920 by 1080 dashboard template canvas"
+        xmlns="http://www.w3.org/2000/svg">
+        <rect width="1920" height="1080" class="canvas-background"></rect>
+        <rect x="48" y="48" width="1824" height="984" rx="28" class="canvas-placeholder"></rect>
+        <text x="960" y="500" text-anchor="middle" class="canvas-placeholder-title">Your dashboard canvas</text>
+        <text x="960" y="565" text-anchor="middle" class="canvas-placeholder-subtitle">The visual editor tools will be added in the next steps.</text>
+      </svg>
+    </div>
+    <p id="editor-status" class="editor-status" role="status">Loading configured cameras…</p>
+  </section>
+</main>
+
+<script src="dashboard-camera.js"></script>
