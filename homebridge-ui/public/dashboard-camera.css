@@ -166,6 +166,19 @@
   background: rgba(0, 0, 0, 0.18);
 }
 
+#variable-editor-dialog {
+  position: fixed;
+  width: min(360px, calc(100vw - 24px));
+  max-width: none;
+  margin: 0;
+  padding: 14px;
+  box-sizing: border-box;
+}
+
+#variable-editor-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.18);
+}
+
 .text-editor-dialog::backdrop {
   background: rgba(0, 0, 0, 0.55);
 }
