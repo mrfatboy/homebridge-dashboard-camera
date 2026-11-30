@@ -408,7 +408,7 @@
   function getLayerLabel(element) {
     if (element.type === 'text') {
       const text = element.text.trim();
-      return text ? `Text: ${text.slice(0, 32)}${text.length > 32 ? '…' : ''}` : 'Text';
+      return text ? `Text: ${text}` : 'Text';
     }
     return element.type === 'rectangle' ? 'Rectangle' : 'Line';
   }
