@@ -73,7 +73,7 @@ function validateVariables(input: unknown): DashboardVariables {
 
 async function readJsonBody(request: IncomingMessage): Promise<unknown> {
   const contentType = request.headers['content-type'] ?? '';
-  if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) {
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
     throw new ApiRequestError(415, 'Content-Type must be application/json.');
   }
 
