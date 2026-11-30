@@ -1,6 +1,8 @@
 import { Buffer } from 'node:buffer';
 import sharp from 'sharp';
 
+import { resolveDashboardText, type DashboardVariables } from './variable-engine.js';
+
 import type {
   DashboardElement,
   DashboardTemplate,
@@ -132,7 +134,7 @@ function safeColor(value: string, fallback: string): string {
   return /^#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?$/.test(value) ? value : fallback;
 }
 
-function renderText(element: TextElement): string {
+function renderText(element: TextElement, variables: DashboardVariables): string {
   const align = element.align === 'middle' ? 'middle' : element.align === 'end' ? 'end' : 'start';
   const fontFamily = escapeXml(element.fontFamily || DEFAULT_FONT);
   return [
@@ -145,7 +147,7 @@ function renderText(element: TextElement): string {
     ` font-weight="${element.fontWeight === 'bold' ? 'bold' : 'normal'}"`,
     ` text-anchor="${align}"`,
     '>',
-    escapeXml(element.text),
+    escapeXml(resolveDashboardText(element.text, variables)),
     '</text>',
   ].join('');
 }
@@ -180,10 +182,10 @@ function renderLine(element: LineElement): string {
   ].join('');
 }
 
-function renderElement(element: DashboardElement): string {
+function renderElement(element: DashboardElement, variables: DashboardVariables): string {
   switch (element.type) {
     case 'text':
-      return renderText(element);
+      return renderText(element, variables);
     case 'rectangle':
       return renderRectangle(element);
     case 'line':
@@ -191,9 +193,12 @@ function renderElement(element: DashboardElement): string {
   }
 }
 
-export function renderTemplateSvg(template: DashboardTemplate): string {
+export function renderTemplateSvg(
+  template: DashboardTemplate,
+  variables: DashboardVariables = {},
+): string {
   const background = safeColor(template.background, '#18212f');
-  const elements = template.elements.map(renderElement).join('');
+  const elements = template.elements.map(element => renderElement(element, variables)).join('');
   return [
     '<svg xmlns="http://www.w3.org/2000/svg"',
     ` width="${template.width}" height="${template.height}"`,
@@ -208,10 +213,11 @@ export async function renderTemplateSnapshot(
   template: DashboardTemplate,
   width: number,
   height: number,
+  variables: DashboardVariables = {},
 ): Promise<Buffer> {
   const outputWidth = Math.max(1, Math.min(1920, Math.floor(safeNumber(width, 1920))));
   const outputHeight = Math.max(1, Math.min(1080, Math.floor(safeNumber(height, 1080))));
-  const svg = Buffer.from(renderTemplateSvg(template));
+  const svg = Buffer.from(renderTemplateSvg(template, variables));
 
   return sharp(svg)
     .resize(outputWidth, outputHeight, { fit: 'fill' })
