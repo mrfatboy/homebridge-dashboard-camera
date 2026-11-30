@@ -3,6 +3,15 @@
   const WIDTH = 1920;
   const HEIGHT = 1080;
   const cameraSelect = document.getElementById('camera-select');
+  const addCameraButton = document.getElementById('add-camera');
+  const deleteCameraButton = document.getElementById('delete-camera');
+  const addCameraDialog = document.getElementById('add-camera-dialog');
+  const addCameraForm = document.getElementById('add-camera-form');
+  const addCameraInput = document.getElementById('add-camera-input');
+  const cancelAddCameraButton = document.getElementById('cancel-add-camera');
+  const deleteCameraDialog = document.getElementById('delete-camera-dialog');
+  const deleteCameraName = document.getElementById('delete-camera-name');
+  const cancelDeleteCameraButton = document.getElementById('cancel-delete-camera');
   const editorStatus = document.getElementById('editor-status');
   const activeCameraLabel = document.getElementById('active-camera-label');
   const canvas = document.getElementById('template-canvas');
@@ -22,6 +31,7 @@
   const templates = new Map();
   const loadedCameraIds = new Set();
   let activeCameraId = '';
+  let pluginConfigBlocks = [];
   let selectedElementId = null;
   let dragState = null;
   let lastTextPointerDown = null;
@@ -48,6 +58,83 @@
     }
 
     return ids;
+  }
+
+  function renderCameraSelector(cameraIds, selectedCameraId = '') {
+    cameraSelect.replaceChildren();
+
+    if (cameraIds.length === 0) {
+      cameraSelect.add(new Option('No cameras configured', ''));
+      cameraSelect.disabled = true;
+      selectCamera('');
+    } else {
+      for (const cameraId of cameraIds) {
+        cameraSelect.add(new Option(cameraId, cameraId));
+      }
+
+      cameraSelect.disabled = false;
+      const nextCameraId = cameraIds.includes(selectedCameraId) ? selectedCameraId : cameraIds[0];
+      cameraSelect.value = nextCameraId;
+      selectCamera(nextCameraId);
+    }
+
+    deleteCameraButton.disabled = cameraIds.length === 0;
+  }
+
+  async function saveCameraConfiguration(nextCameras, selectedCameraId) {
+    if (!window.homebridge
+      || typeof window.homebridge.updatePluginConfig !== 'function'
+      || typeof window.homebridge.savePluginConfig !== 'function') {
+      throw new Error('Homebridge configuration save API is unavailable.');
+    }
+
+    const updatedBlocks = pluginConfigBlocks.map(block => ({ ...block }));
+    const platformIndex = updatedBlocks.findIndex(block => block.platform === 'DashboardCamera');
+
+    if (platformIndex === -1) {
+      updatedBlocks.push({ platform: 'DashboardCamera', cameras: nextCameras });
+    } else {
+      updatedBlocks[platformIndex] = {
+        ...updatedBlocks[platformIndex],
+        cameras: nextCameras,
+      };
+    }
+
+    await window.homebridge.updatePluginConfig(updatedBlocks);
+    await window.homebridge.savePluginConfig();
+    pluginConfigBlocks = updatedBlocks;
+
+    const platformConfig = updatedBlocks.find(block => block.platform === 'DashboardCamera');
+    renderCameraSelector(getCameraIds(platformConfig), selectedCameraId);
+  }
+
+  async function addCamera(cameraId) {
+    const trimmedId = cameraId.trim();
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,63}$/.test(trimmedId)) {
+      throw new Error('Camera ID must be 1–64 characters and use only letters, numbers, spaces, dots, underscores, or hyphens.');
+    }
+
+    const platformConfig = pluginConfigBlocks.find(block => block.platform === 'DashboardCamera');
+    const existingIds = getCameraIds(platformConfig);
+    if (existingIds.includes(trimmedId)) {
+      throw new Error('A camera with that ID already exists.');
+    }
+
+    const existingCameras = Array.isArray(platformConfig?.cameras) ? platformConfig.cameras : [];
+    await saveCameraConfiguration([...existingCameras, { cameraId: trimmedId }], trimmedId);
+    showStatus(`Added camera ${trimmedId}.`);
+  }
+
+  async function deleteCamera() {
+    const platformConfig = pluginConfigBlocks.find(block => block.platform === 'DashboardCamera');
+    const existingCameras = Array.isArray(platformConfig?.cameras) ? platformConfig.cameras : [];
+    const nextCameras = existingCameras.filter(camera =>
+      !(typeof camera?.cameraId === 'string' && camera.cameraId.trim() === activeCameraId)
+    );
+    const deletedCameraId = activeCameraId;
+
+    await saveCameraConfiguration(nextCameras, '');
+    showStatus(`Deleted camera ${deletedCameraId}. Its saved template and variables were kept.`);
   }
 
   function createElement(tag, attributes = {}) {
@@ -681,26 +768,14 @@
     }
 
     try {
-      const configBlocks = await window.homebridge.getPluginConfig();
-      const platformConfig = configBlocks.find(block => block.platform === 'DashboardCamera');
+      pluginConfigBlocks = await window.homebridge.getPluginConfig();
+      const platformConfig = pluginConfigBlocks.find(block => block.platform === 'DashboardCamera');
       const cameraIds = getCameraIds(platformConfig);
-      cameraSelect.replaceChildren();
-
-      if (cameraIds.length === 0) {
-        cameraSelect.add(new Option('No cameras configured', ''));
-        cameraSelect.disabled = true;
-        selectCamera('');
-        showStatus('Add at least one camera to the DashboardCamera platform configuration.');
-        return;
-      }
-
-      for (const cameraId of cameraIds) {
-        cameraSelect.add(new Option(cameraId, cameraId));
-      }
-
-      cameraSelect.disabled = false;
-      cameraSelect.addEventListener('change', () => selectCamera(cameraSelect.value));
-      selectCamera(cameraIds[0]);
+      renderCameraSelector(cameraIds, cameraIds[0]);
+      addCameraButton.disabled = false;
+      showStatus(cameraIds.length === 0
+        ? 'No cameras configured. Use Add Camera to create one.'
+        : `Selected ${cameraIds[0]}.`);
     } catch (error) {
       cameraSelect.replaceChildren(new Option('Unable to load cameras', ''));
       cameraSelect.disabled = true;
@@ -708,6 +783,51 @@
       console.error('[DashboardCamera] Failed to load plugin configuration:', error);
     }
   }
+
+  cameraSelect.addEventListener('change', () => selectCamera(cameraSelect.value));
+
+  addCameraButton.addEventListener('click', () => {
+    addCameraInput.value = '';
+    addCameraDialog.showModal();
+    addCameraInput.focus();
+  });
+
+  addCameraForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    addCameraButton.disabled = true;
+    try {
+      await addCamera(addCameraInput.value);
+      addCameraDialog.close();
+    } catch (error) {
+      showStatus(`Could not add camera: ${error.message || 'Unknown error'}`);
+    } finally {
+      addCameraButton.disabled = false;
+    }
+  });
+
+  cancelAddCameraButton.addEventListener('click', () => addCameraDialog.close());
+
+  deleteCameraButton.addEventListener('click', () => {
+    if (!activeCameraId) {
+      return;
+    }
+    deleteCameraName.textContent = activeCameraId;
+    deleteCameraDialog.showModal();
+  });
+
+  cancelDeleteCameraButton.addEventListener('click', () => deleteCameraDialog.close());
+
+  deleteCameraDialog.querySelector('form').addEventListener('submit', async event => {
+    event.preventDefault();
+    deleteCameraButton.disabled = true;
+    try {
+      await deleteCamera();
+      deleteCameraDialog.close();
+    } catch (error) {
+      showStatus(`Could not delete camera: ${error.message || 'Unknown error'}`);
+      deleteCameraButton.disabled = false;
+    }
+  });
 
   textEditorForm.addEventListener('submit', event => {
     event.preventDefault();

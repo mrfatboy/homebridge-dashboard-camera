@@ -11,6 +11,10 @@
       <select id="camera-select" class="form-control" disabled>
         <option>Loading cameras…</option>
       </select>
+      <div class="camera-management-actions">
+        <button id="add-camera" class="btn btn-primary" type="button" disabled>Add Camera</button>
+        <button id="delete-camera" class="btn btn-secondary" type="button" disabled>Delete Camera</button>
+      </div>
     </div>
   </header>
 
@@ -49,6 +53,29 @@
       <div id="properties-fields" class="properties-fields"></div>
     </aside>
     <p id="editor-status" class="editor-status" role="status">Loading configured cameras…</p>
+    <dialog id="add-camera-dialog" class="text-editor-dialog" aria-labelledby="add-camera-title">
+      <form id="add-camera-form">
+        <h2 id="add-camera-title">Add Camera</h2>
+        <label for="add-camera-input">Camera ID</label>
+        <input id="add-camera-input" class="form-control" type="text" maxlength="64" required
+          pattern="[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,63}" autocomplete="off">
+        <p class="dialog-help">Use 1–64 letters, numbers, spaces, dots, underscores, or hyphens. The ID is also the HomeKit camera name.</p>
+        <div class="dialog-actions">
+          <button id="cancel-add-camera" class="btn btn-secondary" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Add</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="delete-camera-dialog" class="text-editor-dialog" aria-labelledby="delete-camera-title">
+      <form>
+        <h2 id="delete-camera-title">Delete Camera?</h2>
+        <p>Remove <strong id="delete-camera-name"></strong> from the Homebridge configuration? Its saved template and variables will be kept.</p>
+        <div class="dialog-actions">
+          <button id="cancel-delete-camera" class="btn btn-secondary" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Delete Camera</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="text-editor-dialog" class="text-editor-dialog" aria-labelledby="text-editor-title">
       <form id="text-editor-form">
         <h2 id="text-editor-title">Edit Text</h2>
