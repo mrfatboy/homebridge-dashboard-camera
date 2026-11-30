@@ -63,6 +63,13 @@
     editorStatus.textContent = message;
   }
 
+  function showError(message) {
+    showStatus(message);
+    if (typeof window.homebridge?.toast?.error === 'function') {
+      window.homebridge.toast.error(message);
+    }
+  }
+
   function scheduleTemplateSave(cameraId = activeCameraId) {
     if (!cameraId || !templates.has(cameraId)) return;
     const revision = (templateRevisions.get(cameraId) || 0) + 1;
@@ -86,7 +93,7 @@
     const template = templates.get(cameraId);
     if (!cameraId || !template || !window.homebridge
       || typeof window.homebridge.request !== 'function') {
-      if (activeCameraId === cameraId) showStatus('Template storage is unavailable.');
+      if (activeCameraId === cameraId) showError('Template storage is unavailable.');
       return Promise.resolve();
     }
     const snapshot = JSON.parse(JSON.stringify(template));
@@ -101,10 +108,7 @@
       }
     }).catch(error => {
       if (activeCameraId === cameraId && revision === templateRevisions.get(cameraId)) {
-        showStatus('Could not automatically save the dashboard: ' + (error.message || 'Unknown error'));
-        if (window.homebridge.toast?.error) {
-          window.homebridge.toast.error(error.message || 'Could not save the dashboard template.');
-        }
+        showError('Could not automatically save the dashboard: ' + (error.message || 'Unknown error'));
       }
     });
   }
@@ -843,12 +847,12 @@
         const nextName = nameInput.value.trim();
         if (!/^[a-zA-Z_][a-zA-Z0-9_.-]{0,63}$/.test(nextName)
           || ['__proto__', 'constructor', 'prototype'].includes(nextName)) {
-          showStatus('Variable names must start with a letter or underscore and contain only letters, numbers, dots, underscores, or hyphens.');
+          showError('Variable names must start with a letter or underscore and contain only letters, numbers, dots, underscores, or hyphens.');
           nameInput.focus();
           return;
         }
         if (nextName !== originalName && Object.hasOwn(variables, nextName)) {
-          showStatus(`Variable "${nextName}" already exists.`);
+          showError(`Variable "${nextName}" already exists.`);
           nameInput.focus();
           return;
         }
@@ -857,13 +861,13 @@
         if (typeSelect.value === 'number') {
           nextValue = Number(valueInput.value);
           if (!valueInput.value.trim() || !Number.isFinite(nextValue)) {
-            showStatus('Enter a valid finite number.');
+            showError('Enter a valid finite number.');
             valueInput.focus();
             return;
           }
         } else if (typeSelect.value === 'boolean') {
           if (!['true', 'false'].includes(valueInput.value.trim().toLowerCase())) {
-            showStatus('Boolean values must be true or false.');
+            showError('Boolean values must be true or false.');
             valueInput.focus();
             return;
           }
@@ -887,7 +891,7 @@
           renderVariables();
           showStatus(`Saved variable "${nextName}" for ${activeCameraId}.`);
         } catch (error) {
-          showStatus(`Could not save variable: ${error.message || 'Unknown error'}`);
+          showError(`Could not save variable: ${error.message || 'Unknown error'}`);
           saveButton.disabled = false;
         }
       });
@@ -1007,7 +1011,7 @@
   async function loadTemplate(cameraId = activeCameraId) {
     if (loadedCameraIds.has(cameraId)) return true;
     if (!cameraId || !window.homebridge || typeof window.homebridge.request !== 'function') {
-      showStatus('Template storage is unavailable.');
+      showError('Template storage is unavailable.');
       return false;
     }
     try {
@@ -1026,7 +1030,7 @@
       return true;
     } catch (error) {
       if (activeCameraId === cameraId) {
-        showStatus(`Could not load the saved template: \${error.message || 'Unknown error'}`);
+        showError(`Could not load the saved template: \${error.message || 'Unknown error'}`);
       }
       return false;
     }
@@ -1081,7 +1085,7 @@
   async function initializeEditor() {
     if (!window.homebridge || typeof window.homebridge.getPluginConfig !== 'function') {
       cameraSelect.replaceChildren(new Option('Homebridge UI API unavailable', ''));
-      showStatus('Unable to load camera configuration from Homebridge.');
+      showError('Unable to load camera configuration from Homebridge.');
       return;
     }
 
@@ -1098,7 +1102,7 @@
     } catch (error) {
       cameraSelect.replaceChildren(new Option('Unable to load cameras', ''));
       cameraSelect.disabled = true;
-      showStatus('Could not read the plugin configuration. Close and reopen this settings panel to try again.');
+      showError('Could not read the plugin configuration. Close and reopen this settings panel to try again.');
       console.error('[DashboardCamera] Failed to load plugin configuration:', error);
     }
   }
@@ -1133,7 +1137,7 @@
       if (activeCameraId === cameraId) renderVariables();
       showStatus(`Deleted variable "${name}" from ${cameraId}.`);
     } catch (error) {
-      showStatus(`Could not delete variable: ${error.message || 'Unknown error'}`);
+      showError(`Could not delete variable: ${error.message || 'Unknown error'}`);
     } finally {
       submitButton.disabled = false;
     }
@@ -1151,7 +1155,7 @@
       await addVariable(variableNameInput.value, variableTypeSelect.value, variableValueInput.value);
       variableEditorDialog.close();
     } catch (error) {
-      showStatus(`Could not add variable: ${error.message || 'Unknown error'}`);
+      showError(`Could not add variable: ${error.message || 'Unknown error'}`);
     } finally {
       submitButton.disabled = false;
     }
@@ -1169,7 +1173,7 @@
     try {
       await saveApiSettings();
     } catch (error) {
-      showStatus(`Could not save API settings: ${error.message || 'Unknown error'}`);
+      showError(`Could not save API settings: ${error.message || 'Unknown error'}`);
     } finally {
       saveApiSettingsButton.disabled = false;
     }
@@ -1188,7 +1192,7 @@
       await addCamera(addCameraInput.value);
       addCameraDialog.close();
     } catch (error) {
-      showStatus(`Could not add camera: ${error.message || 'Unknown error'}`);
+      showError(`Could not add camera: ${error.message || 'Unknown error'}`);
     } finally {
       addCameraButton.disabled = false;
     }
@@ -1213,7 +1217,7 @@
       await deleteCamera();
       deleteCameraDialog.close();
     } catch (error) {
-      showStatus(`Could not delete camera: ${error.message || 'Unknown error'}`);
+      showError(`Could not delete camera: ${error.message || 'Unknown error'}`);
       deleteCameraButton.disabled = false;
     }
   });
