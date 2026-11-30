@@ -13,6 +13,8 @@
   const textEditorInput = document.getElementById('text-editor-input');
   const textEditorForm = document.getElementById('text-editor-form');
   const cancelTextEditButton = document.getElementById('cancel-text-edit');
+  const propertiesEmpty = document.getElementById('properties-empty');
+  const propertiesFields = document.getElementById('properties-fields');
 
   const templates = new Map();
   let activeCameraId = '';
@@ -196,6 +198,92 @@
     }
   }
 
+
+  function renderProperties() {
+    const element = findElement(selectedElementId);
+    propertiesFields.replaceChildren();
+    propertiesEmpty.hidden = Boolean(element);
+
+    if (!element) {
+      return;
+    }
+
+    const fields = element.type === 'text'
+      ? [
+          { key: 'text', label: 'Text', type: 'textarea' },
+          { key: 'fontFamily', label: 'Font family', type: 'text' },
+          { key: 'fontSize', label: 'Font size', type: 'number', min: 12, max: 240 },
+          { key: 'fontWeight', label: 'Font weight', type: 'select', options: ['normal', 'bold'] },
+          { key: 'color', label: 'Text color', type: 'color' },
+          { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'] },
+        ]
+      : element.type === 'rectangle'
+        ? [
+            { key: 'fill', label: 'Fill color', type: 'color' },
+            { key: 'stroke', label: 'Border color', type: 'color' },
+            { key: 'strokeWidth', label: 'Border width', type: 'number', min: 0, max: 30 },
+            { key: 'radius', label: 'Corner radius', type: 'number', min: 0, max: 100 },
+          ]
+        : [
+            { key: 'color', label: 'Line color', type: 'color' },
+            { key: 'strokeWidth', label: 'Line thickness', type: 'number', min: 1, max: 30 },
+          ];
+
+    for (const field of fields) {
+      const label = document.createElement('label');
+      label.className = 'property-field';
+      const caption = document.createElement('span');
+      caption.textContent = field.label;
+      label.appendChild(caption);
+
+      let control;
+      if (field.type === 'textarea') {
+        control = document.createElement('textarea');
+        control.rows = 3;
+      } else if (field.type === 'select') {
+        control = document.createElement('select');
+        for (const optionValue of field.options) {
+          const option = new Option(optionValue, optionValue);
+          control.add(option);
+        }
+      } else {
+        control = document.createElement('input');
+        control.type = field.type;
+        if (field.type === 'number') {
+          control.min = String(field.min);
+          control.max = String(field.max);
+          control.step = '1';
+        }
+      }
+
+      control.className = 'form-control property-control';
+      control.value = String(element[field.key]);
+      control.dataset.property = field.key;
+      control.addEventListener(field.type === 'text' || field.type === 'textarea' ? 'input' : 'change', () => {
+        const current = findElement(selectedElementId);
+        if (!current || current.id !== element.id) {
+          return;
+        }
+
+        let value = control.value;
+        if (field.type === 'number') {
+          const numericValue = Number(value);
+          if (!Number.isFinite(numericValue)) {
+            return;
+          }
+          value = Math.max(field.min, Math.min(field.max, numericValue));
+          control.value = String(value);
+        }
+
+        current[field.key] = value;
+        renderCanvas();
+      });
+
+      label.appendChild(control);
+      propertiesFields.appendChild(label);
+    }
+  }
+
   function addElement(type) {
     const template = currentTemplate();
     if (!template) {
@@ -245,6 +333,7 @@
     template.elements.push(element);
     selectedElementId = element.id;
     renderCanvas();
+    renderProperties();
     showStatus(`Added ${type}. Drag to move; drag the handle to resize.`);
   }
 
@@ -311,6 +400,7 @@
     if (!elementId) {
       selectedElementId = null;
       renderCanvas();
+      renderProperties();
       showStatus('No element selected.');
       return;
     }
@@ -321,6 +411,7 @@
     }
 
     selectedElementId = elementId;
+    renderProperties();
     dragState = {
       elementId,
       mode: isResize ? 'resize' : 'move',
@@ -384,6 +475,7 @@
   function selectCamera(cameraId) {
     activeCameraId = cameraId;
     selectedElementId = null;
+    renderProperties();
 
     if (!cameraId) {
       activeCameraLabel.textContent = 'No camera selected';
@@ -457,6 +549,7 @@
     element.text = textEditorInput.value;
     textEditorDialog.close();
     renderCanvas();
+    renderProperties();
     showStatus('Text updated.');
   });
 
