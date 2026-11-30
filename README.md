@@ -1,91 +1,220 @@
 # Homebridge Dashboard Camera
 
-A Homebridge plugin for creating virtual HomeKit cameras that display configurable dashboard layouts.
+Create custom dashboard cameras in Homebridge and view them in Apple Home.
 
-The planned plugin will support a visual template editor, dynamic text variables, an authenticated HTTP API, and polling data from external services.
+Homebridge Dashboard Camera creates virtual HomeKit cameras that display dashboards instead of traditional camera footage. Design your own dashboard using text, rectangles, and lines, then display live information using variables.
 
-## Project status
+## Features
 
-**Early development.** The plugin currently supports multiple independent virtual HomeKit camera accessories. Each camera has its own stable ID, HomeKit accessory, snapshot handler, and live-streaming delegate. Snapshots use the dashboard template renderer; live video is currently an FFmpeg-generated test pattern.
+- **Multiple cameras** – Create and manage independent dashboard cameras.
+- **Visual dashboard editor** – Add text, rectangles, and lines to create your dashboard.
+- **Customizable elements** – Change colors, fonts, sizes, alignment, and other properties.
+- **Automatic saving** – Dashboard changes are saved automatically.
+- **Variables** – Display changing information such as garage door status, temperature, or other values.
+- **Live updates** – Changes to dashboard templates and variables appear in active HomeKit streams without reconnecting.
+- **HTTP API** – Read and update dashboard variables from other applications and automation systems.
+- **HomeKit support** – Each configured camera appears as an independent camera accessory.
 
-## Requirements
+## Dashboard Editor
 
-- Node.js 22.12 or later (supported Node.js release lines: 22, 24, and 26)
-- Homebridge 1.8 or later
+Open the Homebridge Dashboard Camera settings in Homebridge Config UI X to access the visual editor.
 
-## FFmpeg installation
+You can:
 
-The plugin depends on `ffmpeg-for-homebridge`. During plugin installation, that package downloads and provisions a compatible FFmpeg binary in the Homebridge installation on supported platforms. The plugin uses that binary automatically. If the bundled binary is unavailable, it attempts to use `ffmpeg` from the system `PATH` and logs a warning.
+1. Select a camera.
+2. Add text, rectangles, and lines.
+3. Customize the appearance of each element.
+4. Arrange elements using the layers panel.
+5. Add variables to display dynamic information.
 
-The FFmpeg binary is provisioned during installation; it is not embedded inside this plugin's npm package. See the [ffmpeg-for-homebridge platform support and installation notes](https://github.com/homebridge/ffmpeg-for-homebridge).
+Dashboard changes are saved automatically.
 
-## Development
+## Variables
 
-Clone the repository and check out the development branch:
+Variables let you display information that changes over time.
 
-```bash
-git clone https://github.com/mrfatboy/homebridge-dashboard-camera.git
-cd homebridge-dashboard-camera
-git switch NewFeature
-npm install
-npm run build
+For example, create a variable named `garage_status` with the value `OPEN`.
+
+Add this text to your dashboard:
+
+```text
+Garage: {{garage_status}}
 ```
 
-The TypeScript source is in `src/`. Build output is written to `dist/`.
+The dashboard displays:
 
-## Homebridge platform configuration
+```text
+Garage: OPEN
+```
 
-Add one `DashboardCamera` platform using Homebridge Config UI X. Configure each camera in the `cameras` array. Each camera has one field, `cameraId`, which is also displayed as the HomeKit camera name:
+You can also use filters:
+
+| Expression | Result |
+|---|---|
+| `{{garage_status | uppercase}}` | OPEN |
+| `{{garage_status | lowercase}}` | open |
+| `{{garage_status | trim}}` | Removes surrounding whitespace |
+| `{{garage_status | default("Unknown")}}` | Uses a fallback value |
+| `{{outside_temperature | fixed(1)}}` | Formats a number to 1 decimal place |
+
+Each camera has its own independent set of variables.
+
+## HTTP API
+
+The optional HTTP API allows external applications and automation systems to read and update dashboard variables.
+
+The API is disabled by default.
+
+### Enable the API
+
+In the plugin configuration:
+
+1. Enable **HTTP API**.
+2. Set the bind address (default: `127.0.0.1`).
+3. Set the port (default: `8585`).
+4. Generate an API bearer token.
+5. Save the configuration.
+
+All API requests require the bearer token.
+
+### API endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/cameras` | List configured cameras |
+| GET | `/api/cameras/:cameraId` | Get camera information |
+| GET | `/api/cameras/:cameraId/variables` | Get all variables |
+| GET | `/api/cameras/:cameraId/variables/:name` | Get one variable |
+| POST | `/api/cameras/:cameraId/variables` | Update multiple variables |
+| POST | `/api/cameras/:cameraId/variables/:name` | Update one variable |
+
+### Example: Set API token
+
+For the following examples, replace `YOUR_TOKEN` with your generated token.
+
+```bash
+TOKEN="YOUR_TOKEN"
+API="http://127.0.0.1:8585"
+```
+
+### Example 1: List cameras
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  "$API/api/cameras"
+```
+
+Example response:
 
 ```json
 {
-  "platform": "DashboardCamera",
   "cameras": [
-    {
-      "cameraId": "Garage"
-    },
-    {
-      "cameraId": "Front Door"
-    }
+    { "cameraId": "DashCam1" },
+    { "cameraId": "DashCam2" }
   ]
 }
 ```
 
-Each Camera ID must be unique and contain 1–64 letters, numbers, spaces, dots, underscores, or hyphens. Leading and trailing whitespace is trimmed. Keep IDs stable: changing an ID creates a new HomeKit accessory. Use the desired HomeKit camera name as the ID.
+### Example 2: Get all variables
 
-Existing single-camera configurations using the top-level `cameraId` remain supported. Existing `cameraName` values are no longer used; the Camera ID is the HomeKit display name. Existing multi-camera entries may retain their old `cameraName` property, but it is ignored.
-
-Removing a camera from the configuration unregisters its cached Homebridge accessory. Duplicate or invalid IDs are skipped and reported in the Homebridge log.
-
-## Authenticated HTTP API
-
-The optional HTTP API is disabled by default. Enable it in the Dashboard Camera editor, generate a bearer token, choose a bind address, and save the settings. Restart Homebridge to apply changes.
-
-The default bind address is `127.0.0.1`, which permits local access only. To allow trusted LAN clients, select the Homebridge server's LAN IP address. The API accepts IP addresses only; it does not resolve hostnames. The default port is `8585`.
-
-Every request requires an authorization header:
-
-```http
-Authorization: Bearer YOUR_TOKEN
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  "$API/api/cameras/DashCam1/variables"
 ```
 
-Endpoints:
+Example response:
 
-- `GET /api/cameras` — list configured cameras.
-- `GET /api/cameras/:cameraId` — get camera information.
-- `GET /api/cameras/:cameraId/variables` — read all variables.
-- `GET /api/cameras/:cameraId/variables/:name` — read one variable.
-- `POST /api/cameras/:cameraId/variables` — update multiple variables using a JSON object.
-- `POST /api/cameras/:cameraId/variables/:name` — update one variable using a JSON object containing a `value` property.
+```json
+{
+  "cameraId": "DashCam1",
+  "variables": {
+    "garage_status": "OPEN",
+    "outside_temperature": 72.5
+  }
+}
+```
 
-Variable values must be strings, finite numbers, or booleans. Requests are limited to 16 KB. API updates are validated before they are persisted. The API uses HTTP, so bearer tokens are not encrypted in transit; use it only on a trusted network or through a secure VPN/tunnel.
+### Example 3: Get one variable
 
-## Current limitations
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  "$API/api/cameras/DashCam1/variables/garage_status"
+```
 
-- Cameras currently share the default dashboard template; per-camera template editing and persistence are planned for a later phase.
-- Live video is an FFmpeg-generated test pattern, not yet the dashboard image.
-- No audio, motion detection, or HomeKit Secure Video support.
-- Live stream reconfiguration is acknowledged but does not yet change the active encoder settings.
+Example response:
+
+```json
+{
+  "cameraId": "DashCam1",
+  "name": "garage_status",
+  "value": "OPEN"
+}
+```
+
+### Example 4: Update one variable
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"value":"CLOSED"}' \
+  "$API/api/cameras/DashCam1/variables/garage_status"
+```
+
+The dashboard will update to display the new value.
+
+### Example 5: Update multiple variables
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "garage_status": "CLOSED",
+    "outside_temperature": 68.5,
+    "motion_detected": true
+  }' \
+  "$API/api/cameras/DashCam1/variables"
+```
+
+This updates all three variables in one request.
+
+## API Security
+
+- API access is disabled by default.
+- Every request requires a valid bearer token.
+- The default bind address is `127.0.0.1`, which limits access to the local machine.
+- Wildcard bind addresses are not permitted.
+- Requests and variable values are validated.
+- API request bodies are limited to 16 KB.
+
+**Security recommendation:** Keep the API bound to `127.0.0.1` unless remote access is specifically required. If remote access is needed, use an appropriately secured network or reverse proxy. Never share your API token.
+
+## Configuration Example
+
+A basic Homebridge configuration looks like this:
+
+```json
+{
+  "name": "Dashboard Camera",
+  "cameras": [
+    {
+      "cameraId": "DashCam1"
+    },
+    {
+      "cameraId": "DashCam2"
+    }
+  ],
+  "platform": "DashboardCamera"
+}
+```
+
+Each Camera ID must be unique. The Camera ID is also used as the HomeKit camera name.
+
+## Requirements
+
+- Homebridge 1.8.0 or later
+- Node.js 22.12.0 or later (supported Node.js 22, 24, and 26 versions)
 
 ## License
 
