@@ -1025,7 +1025,7 @@
         renderProperties();
         showStatus(`Loaded saved template for ${cameraId}.`);
       } else {
-        showStatus(`No saved template exists for \${cameraId}. Add elements to begin.`);
+        showStatus(`No saved template exists for ${cameraId}. Add elements to begin.`);
       }
       return true;
     } catch (error) {
