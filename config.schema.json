@@ -16,29 +16,23 @@
       "cameras": {
         "title": "Cameras",
         "type": "array",
-        "description": "Configure one or more independent HomeKit cameras. Camera IDs must be unique and remain stable.",
+        "description": "Configure one or more independent HomeKit cameras. Each Camera ID must be unique and remain stable. The ID is also used as the HomeKit camera name.",
         "items": {
           "type": "object",
           "properties": {
             "cameraId": {
               "title": "Camera ID",
               "type": "string",
-              "description": "Stable identifier containing 1–64 letters, numbers, dots, underscores, or hyphens. Changing it creates a new HomeKit camera accessory."
-            },
-            "cameraName": {
-              "title": "Camera Name",
-              "type": "string"
+              "description": "Unique, stable identifier and HomeKit camera name. Use 1–64 letters, numbers, spaces, dots, underscores, or hyphens. Changing it creates a new HomeKit camera accessory."
             }
           },
           "required": [
-            "cameraId",
-            "cameraName"
+            "cameraId"
           ]
         },
         "default": [
           {
-            "cameraId": "dashboard-camera",
-            "cameraName": "Dashboard Camera"
+            "cameraId": "Dashboard Camera"
           }
         ]
       }

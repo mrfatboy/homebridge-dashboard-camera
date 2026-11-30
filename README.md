@@ -35,27 +35,25 @@ The TypeScript source is in `src/`. Build output is written to `dist/`.
 
 ## Homebridge platform configuration
 
-Add one `DashboardCamera` platform using Homebridge Config UI X. Configure each camera in the `cameras` array:
+Add one `DashboardCamera` platform using Homebridge Config UI X. Configure each camera in the `cameras` array. Each camera has one field, `cameraId`, which is also displayed as the HomeKit camera name:
 
 ```json
 {
   "platform": "DashboardCamera",
   "cameras": [
     {
-      "cameraId": "garage",
-      "cameraName": "Garage Camera"
+      "cameraId": "Garage"
     },
     {
-      "cameraId": "weather",
-      "cameraName": "Weather Camera"
+      "cameraId": "Front Door"
     }
   ]
 }
 ```
 
-Each camera ID must be unique and contain 1–64 letters, numbers, dots, underscores, or hyphens. Keep IDs stable: changing an ID creates a new HomeKit accessory. Changing only a camera name updates the existing accessory name.
+Each Camera ID must be unique and contain 1–64 letters, numbers, spaces, dots, underscores, or hyphens. Leading and trailing whitespace is trimmed. Keep IDs stable: changing an ID creates a new HomeKit accessory. Use the desired HomeKit camera name as the ID.
 
-Existing single-camera configurations using `cameraId` and `cameraName` remain supported. New configurations should use the `cameras` array.
+Existing single-camera configurations using the top-level `cameraId` remain supported. Existing `cameraName` values are no longer used; the Camera ID is the HomeKit display name. Existing multi-camera entries may retain their old `cameraName` property, but it is ignored.
 
 Removing a camera from the configuration unregisters its cached Homebridge accessory. Duplicate or invalid IDs are skipped and reported in the Homebridge log.
 

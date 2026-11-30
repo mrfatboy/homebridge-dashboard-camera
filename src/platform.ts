@@ -7,7 +7,6 @@ export const PLATFORM_NAME = 'DashboardCamera';
 
 interface CameraConfig {
   cameraId?: string;
-  cameraName?: string;
 }
 
 interface DashboardCameraConfig extends PlatformConfig {
@@ -17,7 +16,7 @@ interface DashboardCameraConfig extends PlatformConfig {
   cameraName?: string;
 }
 
-const CAMERA_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
+const CAMERA_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,63}$/;
 
 export class DashboardCameraPlatform implements DynamicPlatformPlugin {
   private readonly cachedAccessories = new Map<string, PlatformAccessory>();
@@ -48,7 +47,6 @@ export class DashboardCameraPlatform implements DynamicPlatformPlugin {
     // Older configurations used cameraId and cameraName directly on the platform.
     return [{
       cameraId: this.config.cameraId,
-      cameraName: this.config.cameraName,
     }];
   }
 
@@ -71,7 +69,8 @@ export class DashboardCameraPlatform implements DynamicPlatformPlugin {
       registeredCameraIds.add(cameraId);
       configuredCameraIds.add(cameraId);
 
-      const cameraName = cameraConfig.cameraName?.trim() || cameraId;
+      // Camera ID is also the HomeKit accessory display name.
+      const cameraName = cameraId;
       const uuid = this.api.hap.uuid.generate(`${PLUGIN_NAME}:${cameraId}`);
 
       let accessory = this.cachedAccessories.get(cameraId);
