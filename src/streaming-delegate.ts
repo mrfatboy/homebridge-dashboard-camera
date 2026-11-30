@@ -12,6 +12,8 @@ import type {
 } from 'homebridge';
 
 import { spawn, type ChildProcess } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createSocket } from 'node:dgram';
 import { Buffer } from 'node:buffer';
@@ -32,6 +34,7 @@ interface PendingSession {
 
 interface ActiveSession {
   localPort: number;
+  imagePath: string;
   process: ChildProcess;
 }
 
@@ -62,7 +65,8 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
   private readonly pendingSessions = new Map<string, PendingSession>();
   private readonly activeSessions = new Map<string, ActiveSession>();
   private readonly ffmpegPath: string;
-  private readonly templateFile: string;
+  private readonly storageDirectory: string;
+  private readonly templateFile;
   private readonly variableStore: DashboardVariableStore;
 
   constructor(
@@ -70,9 +74,9 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
     private readonly api: API,
     private readonly cameraId: string,
   ) {
-    const storageDirectory = path.join(this.api.user.storagePath(), 'homebridge-dashboard-camera');
-    this.templateFile = path.join(storageDirectory, 'templates.json');
-    this.variableStore = new DashboardVariableStore(path.join(storageDirectory, 'variables.json'));
+    this.storageDirectory = path.join(this.api.user.storagePath(), 'homebridge-dashboard-camera');
+    this.templateFile = path.join(this.storageDirectory, 'templates.json');
+    this.variableStore = new DashboardVariableStore(path.join(this.storageDirectory, 'variables.json'));
     this.ffmpegPath = pathToFfmpeg || 'ffmpeg';
     if (!pathToFfmpeg) {
       this.log.warn('Bundled FFmpeg is unavailable; using FFmpeg from the system PATH.');
@@ -106,6 +110,13 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
       return;
     }
 
+    void this.startStreamInternal(request, callback);
+  }
+
+  private async startStreamInternal(
+    request: StreamingRequest & { type: 'start' },
+    callback: StreamRequestCallback,
+  ): Promise<void> {
     const session = this.pendingSessions.get(request.sessionID);
     if (!session) {
       callback(new Error('No prepared HomeKit streaming session was found.'));
@@ -118,61 +129,85 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
     const targetAddress = session.addressVersion === 'ipv6'
       ? `[${session.address}]`
       : session.address;
+    let imagePath: string | undefined;
 
-    const args = [
-      '-hide_banner',
-      '-loglevel', 'warning',
-      '-re',
-      '-f', 'lavfi',
-      '-i', `testsrc=size=${video.width}x${video.height}:rate=${video.fps}`,
-      '-an', '-sn', '-dn',
-      '-c:v', 'libx264',
-      '-preset', 'ultrafast',
-      '-tune', 'zerolatency',
-      '-pix_fmt', 'yuv420p',
-      '-r', String(video.fps),
-      '-g', String(video.fps * 2),
-      '-b:v', `${video.max_bit_rate}k`,
-      '-profile:v', profile,
-      '-level:v', level,
-      '-payload_type', String(video.pt),
-      '-ssrc', String(session.ssrc),
-      '-f', 'rtp',
-      '-srtp_out_suite', 'AES_CM_128_HMAC_SHA1_80',
-      '-srtp_out_params', session.srtpKeyAndSalt.toString('base64'),
-      `srtp://${targetAddress}:${session.videoPort}?rtcpport=${session.videoPort}&localrtcpport=${session.localPort}&pkt_size=${video.mtu}`,
-    ];
+    try {
+      const [template, variables] = await Promise.all([
+        loadDashboardTemplate(this.templateFile, this.cameraId),
+        this.variableStore.get(this.cameraId),
+      ]);
+      const image = await renderTemplateSnapshot(template, video.width, video.height, variables);
 
-    const child = spawn(this.ffmpegPath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
-    let callbackSent = false;
-    const complete = (error?: Error): void => {
-      if (!callbackSent) {
-        callbackSent = true;
-        callback(error);
+      await mkdir(this.storageDirectory, { recursive: true, mode: 0o700 });
+      imagePath = path.join(this.storageDirectory, `stream-${randomUUID()}.jpg`);
+      await writeFile(imagePath, image, { mode: 0o600, flag: 'wx' });
+
+      const args = [
+        '-hide_banner',
+        '-loglevel', 'warning',
+        '-loop', '1',
+        '-framerate', String(video.fps),
+        '-i', imagePath,
+        '-an', '-sn', '-dn',
+        '-c:v', 'libx264',
+        '-preset', 'ultrafast',
+        '-tune', 'zerolatency',
+        '-pix_fmt', 'yuv420p',
+        '-r', String(video.fps),
+        '-g', String(video.fps * 2),
+        '-b:v', `${video.max_bit_rate}k`,
+        '-profile:v', profile,
+        '-level:v', level,
+        '-payload_type', String(video.pt),
+        '-ssrc', String(session.ssrc),
+        '-f', 'rtp',
+        '-srtp_out_suite', 'AES_CM_128_HMAC_SHA1_80',
+        '-srtp_out_params', session.srtpKeyAndSalt.toString('base64'),
+        `srtp://${targetAddress}:${session.videoPort}?rtcpport=${session.videoPort}&localrtcpport=${session.localPort}&pkt_size=${video.mtu}`,
+      ];
+
+      const child = spawn(this.ffmpegPath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+      let callbackSent = false;
+      const complete = (error?: Error): void => {
+        if (!callbackSent) {
+          callbackSent = true;
+          callback(error);
+        }
+      };
+
+      child.once('spawn', () => complete());
+      child.stderr?.on('data', data => {
+        this.log.debug('FFmpeg:', String(data).trim());
+      });
+      child.once('error', error => {
+        complete(new Error(`Unable to start FFmpeg (${this.ffmpegPath}): ${error.message}`));
+        this.stopSession(request.sessionID);
+      });
+      child.once('exit', (code, signal) => {
+        if (code !== 0 && code !== null) {
+          this.log.error(`FFmpeg stream exited with code ${code} (signal: ${signal ?? 'none'}).`);
+        }
+        if (!callbackSent && code !== 0) {
+          complete(new Error('FFmpeg exited before the video stream started.'));
+        }
+        this.activeSessions.delete(request.sessionID);
+        allocatedPorts.delete(session.localPort);
+        void rm(imagePath, { force: true }).catch(() => {});
+      });
+
+      this.activeSessions.set(request.sessionID, {
+        localPort: session.localPort,
+        imagePath,
+        process: child,
+      });
+      this.pendingSessions.delete(request.sessionID);
+    } catch (error) {
+      if (imagePath) {
+        await rm(imagePath, { force: true }).catch(() => {});
       }
-    };
-
-    child.once('spawn', () => complete());
-    child.stderr?.on('data', data => {
-      this.log.debug('FFmpeg:', String(data).trim());
-    });
-    child.once('error', error => {
-      complete(new Error(`Unable to start FFmpeg (${this.ffmpegPath}): ${error.message}`));
       this.stopSession(request.sessionID);
-    });
-    child.once('exit', (code, signal) => {
-      if (code !== 0 && code !== null) {
-        this.log.error(`FFmpeg stream exited with code ${code} (signal: ${signal ?? 'none'}).`);
-      }
-      if (!callbackSent && code !== 0) {
-        complete(new Error('FFmpeg exited before the video stream started.'));
-      }
-      this.activeSessions.delete(request.sessionID);
-      allocatedPorts.delete(session.localPort);
-    });
-
-    this.activeSessions.set(request.sessionID, { localPort: session.localPort, process: child });
-    this.pendingSessions.delete(request.sessionID);
+      callback(error instanceof Error ? error : new Error(String(error)));
+    }
   }
 
   private async prepareStreamInternal(
@@ -219,6 +254,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
     const active = this.activeSessions.get(sessionId);
     if (active) {
       active.process.kill('SIGTERM');
+      void rm(active.imagePath, { force: true }).catch(() => {});
       allocatedPorts.delete(active.localPort);
       this.activeSessions.delete(sessionId);
     }
