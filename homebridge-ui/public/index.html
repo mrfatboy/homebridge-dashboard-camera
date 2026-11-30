@@ -15,6 +15,15 @@
   </header>
 
   <section class="editor-workspace" aria-label="Dashboard template workspace">
+    <div class="editor-toolbar" role="toolbar" aria-label="Template editing tools">
+      <div class="toolbar-group">
+        <button id="add-text" class="btn btn-primary" type="button" disabled>Add Text</button>
+        <button id="add-rectangle" class="btn btn-secondary" type="button" disabled>Add Rectangle</button>
+        <button id="add-line" class="btn btn-secondary" type="button" disabled>Add Line</button>
+      </div>
+      <span id="selection-help" class="selection-help">Select an element to move or resize it.</span>
+    </div>
+
     <div class="workspace-toolbar">
       <span class="workspace-title">Template canvas</span>
       <span id="active-camera-label" class="active-camera-label">No camera selected</span>
@@ -25,9 +34,6 @@
         aria-label="Dashboard template canvas"
         xmlns="http://www.w3.org/2000/svg">
         <rect width="1920" height="1080" class="canvas-background"></rect>
-        <rect x="48" y="48" width="1824" height="984" rx="28" class="canvas-placeholder"></rect>
-        <text id="canvas-title" x="960" y="500" text-anchor="middle" class="canvas-placeholder-title">Your dashboard canvas</text>
-        <text id="canvas-subtitle" x="960" y="565" text-anchor="middle" class="canvas-placeholder-subtitle">Select a camera to prepare its template workspace.</text>
       </svg>
     </div>
     <p id="editor-status" class="editor-status" role="status">Loading configured cameras…</p>
