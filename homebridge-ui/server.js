@@ -1,0 +1,207 @@
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { randomUUID } = require('node:crypto');
+
+(async () => {
+  const { HomebridgePluginUiServer } = await import('@homebridge/plugin-ui-utils');
+
+  const CAMERA_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,63}$/;
+  const ELEMENT_ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
+  const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+  const MAX_ELEMENTS = 500;
+  const MAX_TEXT_LENGTH = 1000;
+  const MAX_STORAGE_BYTES = 2 * 1024 * 1024;
+
+  function invalid(message) {
+    throw new Error(message);
+  }
+
+  function boundedNumber(value, min, max, label) {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
+      invalid(`Invalid template value: ${label}.`);
+    }
+    return value;
+  }
+
+  function validColor(value, label) {
+    if (typeof value !== 'string' || !COLOR_PATTERN.test(value)) {
+      invalid(`Invalid template color: ${label}.`);
+    }
+    return value;
+  }
+
+  function validateTemplate(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)
+      || !Array.isArray(input.elements) || input.elements.length > MAX_ELEMENTS) {
+      invalid('The template format is invalid or contains too many elements.');
+    }
+
+    const template = {
+      background: validColor(input.background, 'background'),
+      elements: [],
+    };
+    const ids = new Set();
+
+    for (const item of input.elements) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)
+        || typeof item.id !== 'string' || !ELEMENT_ID_PATTERN.test(item.id)
+        || ids.has(item.id)
+        || (item.visible !== undefined && typeof item.visible !== 'boolean')) {
+        invalid('The template contains an invalid or duplicate element ID or visibility value.');
+      }
+      ids.add(item.id);
+      const visible = item.visible !== false;
+
+      if (item.type === 'text') {
+        if (typeof item.text !== 'string' || item.text.length > MAX_TEXT_LENGTH
+          || typeof item.fontFamily !== 'string' || item.fontFamily.length < 1 || item.fontFamily.length > 100
+          || !['normal', 'bold'].includes(item.fontWeight)
+          || !['start', 'middle', 'end'].includes(item.align)) {
+          invalid('The template contains invalid text element properties.');
+        }
+        template.elements.push({
+          id: item.id,
+          type: 'text',
+          x: boundedNumber(item.x, 0, 1920, 'text.x'),
+          y: boundedNumber(item.y, 0, 1080, 'text.y'),
+          text: item.text,
+          fontFamily: item.fontFamily,
+          fontSize: boundedNumber(item.fontSize, 12, 240, 'text.fontSize'),
+          fontWeight: item.fontWeight,
+          color: validColor(item.color, 'text.color'),
+          align: item.align,
+          visible,
+        });
+      } else if (item.type === 'rectangle') {
+        template.elements.push({
+          id: item.id,
+          type: 'rectangle',
+          x: boundedNumber(item.x, 0, 1920, 'rectangle.x'),
+          y: boundedNumber(item.y, 0, 1080, 'rectangle.y'),
+          width: boundedNumber(item.width, 1, 1920, 'rectangle.width'),
+          height: boundedNumber(item.height, 1, 1080, 'rectangle.height'),
+          fill: validColor(item.fill, 'rectangle.fill'),
+          stroke: validColor(item.stroke, 'rectangle.stroke'),
+          strokeWidth: boundedNumber(item.strokeWidth, 0, 30, 'rectangle.strokeWidth'),
+          radius: boundedNumber(item.radius, 0, 100, 'rectangle.radius'),
+          visible,
+        });
+      } else if (item.type === 'line') {
+        template.elements.push({
+          id: item.id,
+          type: 'line',
+          x1: boundedNumber(item.x1, 0, 1920, 'line.x1'),
+          y1: boundedNumber(item.y1, 0, 1080, 'line.y1'),
+          x2: boundedNumber(item.x2, 0, 1920, 'line.x2'),
+          y2: boundedNumber(item.y2, 0, 1080, 'line.y2'),
+          color: validColor(item.color, 'line.color'),
+          strokeWidth: boundedNumber(item.strokeWidth, 1, 30, 'line.strokeWidth'),
+          visible,
+        });
+      } else {
+        invalid('The template contains an unsupported element type.');
+      }
+    }
+
+    return template;
+  }
+
+  class DashboardCameraUiServer extends HomebridgePluginUiServer {
+    constructor() {
+      super();
+      if (!this.homebridgeStoragePath) {
+        throw new Error('Homebridge storage path is unavailable.');
+      }
+
+      this.storageFile = path.join(
+        this.homebridgeStoragePath,
+        'homebridge-dashboard-camera',
+        'templates.json',
+      );
+      this.onRequest('/load-template', this.handleLoadTemplate.bind(this));
+      this.onRequest('/save-template', this.handleSaveTemplate.bind(this));
+      this.ready();
+    }
+
+    async readStore() {
+      let content;
+      try {
+        content = await fs.readFile(this.storageFile, 'utf8');
+      } catch (error) {
+        if (error.code === 'ENOENT') {
+          return { version: 1, cameras: {} };
+        }
+        throw new Error('Could not read saved dashboard templates.');
+      }
+
+      if (Buffer.byteLength(content, 'utf8') > MAX_STORAGE_BYTES) {
+        throw new Error('Saved dashboard template data exceeds the size limit.');
+      }
+
+      let store;
+      try {
+        store = JSON.parse(content);
+      } catch {
+        throw new Error('Saved dashboard template data is not valid JSON; it was not overwritten.');
+      }
+
+      if (!store || typeof store !== 'object' || Array.isArray(store)
+        || store.version !== 1 || !store.cameras
+        || typeof store.cameras !== 'object' || Array.isArray(store.cameras)) {
+        throw new Error('Saved dashboard template data has an unsupported format; it was not overwritten.');
+      }
+
+      return store;
+    }
+
+    async handleLoadTemplate(payload) {
+      const cameraId = typeof payload?.cameraId === 'string' ? payload.cameraId.trim() : '';
+      if (!CAMERA_ID_PATTERN.test(cameraId)) {
+        invalid('A valid Camera ID is required.');
+      }
+
+      const store = await this.readStore();
+      const stored = Object.hasOwn(store.cameras, cameraId) ? store.cameras[cameraId] : null;
+      return { template: stored ? validateTemplate(stored) : null };
+    }
+
+    async handleSaveTemplate(payload) {
+      const cameraId = typeof payload?.cameraId === 'string' ? payload.cameraId.trim() : '';
+      if (!CAMERA_ID_PATTERN.test(cameraId)) {
+        invalid('A valid Camera ID is required.');
+      }
+
+      const template = validateTemplate(payload?.template);
+      const store = await this.readStore();
+      store.cameras[cameraId] = template;
+
+      const serialized = JSON.stringify(store, null, 2) + '\n';
+      if (Buffer.byteLength(serialized, 'utf8') > MAX_STORAGE_BYTES) {
+        invalid('The saved dashboard templates would exceed the storage size limit.');
+      }
+
+      const directory = path.dirname(this.storageFile);
+      await fs.mkdir(directory, { recursive: true, mode: 0o700 });
+      const temporaryFile = `${this.storageFile}.${process.pid}.${randomUUID()}.tmp`;
+
+      try {
+        await fs.writeFile(temporaryFile, serialized, {
+          encoding: 'utf8',
+          mode: 0o600,
+          flag: 'wx',
+        });
+        await fs.rename(temporaryFile, this.storageFile);
+      } catch {
+        await fs.rm(temporaryFile, { force: true }).catch(() => {});
+        throw new Error('Could not save the dashboard template. Check Homebridge storage permissions.');
+      }
+
+      return { saved: true };
+    }
+  }
+
+  new DashboardCameraUiServer();
+})().catch(error => {
+  process.stderr.write(`[DashboardCamera] UI server failed to start: ${error.message}\n`);
+  process.exitCode = 1;
+});

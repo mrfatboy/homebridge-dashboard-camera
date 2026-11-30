@@ -318,3 +318,10 @@
     padding: 4px 6px;
   }
 }
+
+
+.template-storage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

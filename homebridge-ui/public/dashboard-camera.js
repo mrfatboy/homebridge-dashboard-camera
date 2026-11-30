@@ -16,6 +16,8 @@
   const propertiesEmpty = document.getElementById('properties-empty');
   const propertiesFields = document.getElementById('properties-fields');
   const layersList = document.getElementById('layers-list');
+  const saveTemplateButton = document.getElementById('save-template');
+  const loadTemplateButton = document.getElementById('load-template');
 
   const templates = new Map();
   let activeCameraId = '';
@@ -56,7 +58,11 @@
   }
 
   function createId() {
-    return `element-${nextElementNumber++}`;
+    let id;
+    do {
+      id = `element-${nextElementNumber++}`;
+    } while (currentTemplate()?.elements.some(element => element.id === id));
+    return id;
   }
 
   function currentTemplate() {
@@ -565,6 +571,67 @@
     }
   }
 
+
+  async function loadTemplate(cameraId = activeCameraId) {
+    if (!cameraId || !window.homebridge || typeof window.homebridge.request !== 'function') {
+      showStatus('Template storage is unavailable.');
+      return;
+    }
+
+    loadTemplateButton.disabled = true;
+    try {
+      const response = await window.homebridge.request('/load-template', { cameraId });
+      if (activeCameraId !== cameraId) {
+        return;
+      }
+
+      if (response?.template) {
+        templates.set(cameraId, response.template);
+        selectedElementId = null;
+        renderCanvas();
+        renderProperties();
+        showStatus(`Loaded saved template for ${cameraId}.`);
+      } else {
+        showStatus(`No saved template exists for ${cameraId}. Add elements and save when ready.`);
+      }
+    } catch (error) {
+      if (activeCameraId === cameraId) {
+        showStatus(`Could not load the saved template: ${error.message || 'Unknown error'}`);
+      }
+    } finally {
+      if (activeCameraId === cameraId) {
+        loadTemplateButton.disabled = false;
+      }
+    }
+  }
+
+  async function saveTemplate() {
+    const template = currentTemplate();
+    if (!activeCameraId || !template || !window.homebridge || typeof window.homebridge.request !== 'function') {
+      showStatus('Template storage is unavailable.');
+      return;
+    }
+
+    saveTemplateButton.disabled = true;
+    try {
+      await window.homebridge.request('/save-template', {
+        cameraId: activeCameraId,
+        template,
+      });
+      showStatus(`Saved template for ${activeCameraId}.`);
+      if (window.homebridge.toast?.success) {
+        window.homebridge.toast.success(`Template saved for ${activeCameraId}.`);
+      }
+    } catch (error) {
+      showStatus(`Could not save the template: ${error.message || 'Unknown error'}`);
+      if (window.homebridge.toast?.error) {
+        window.homebridge.toast.error(error.message || 'Could not save the template.');
+      }
+    } finally {
+      saveTemplateButton.disabled = !activeCameraId;
+    }
+  }
+
   function selectCamera(cameraId) {
     activeCameraId = cameraId;
     selectedElementId = null;
@@ -575,6 +642,8 @@
       addTextButton.disabled = true;
       addRectangleButton.disabled = true;
       addLineButton.disabled = true;
+      saveTemplateButton.disabled = true;
+      loadTemplateButton.disabled = true;
       renderCanvas();
       showStatus('No camera is selected.');
       return;
@@ -591,8 +660,11 @@
     addTextButton.disabled = false;
     addRectangleButton.disabled = false;
     addLineButton.disabled = false;
+    saveTemplateButton.disabled = false;
+    loadTemplateButton.disabled = false;
     renderCanvas();
-    showStatus(`Selected ${cameraId}. Add an element to begin designing its canvas.`);
+    showStatus(`Selected ${cameraId}. Loading its saved template.`);
+    loadTemplate(cameraId);
   }
 
   async function initializeEditor() {
@@ -650,6 +722,8 @@
   addTextButton.addEventListener('click', () => addElement('text'));
   addRectangleButton.addEventListener('click', () => addElement('rectangle'));
   addLineButton.addEventListener('click', () => addElement('line'));
+  saveTemplateButton.addEventListener('click', saveTemplate);
+  loadTemplateButton.addEventListener('click', () => loadTemplate());
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);

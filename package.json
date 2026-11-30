@@ -38,7 +38,8 @@
   },
   "dependencies": {
     "ffmpeg-for-homebridge": "^2.2.2",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "@homebridge/plugin-ui-utils": "^2.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.2.0",
