@@ -12,11 +12,14 @@ import type {
 } from 'homebridge';
 
 import { spawn, type ChildProcess } from 'node:child_process';
+import path from 'node:path';
 import { createSocket } from 'node:dgram';
 import { Buffer } from 'node:buffer';
 import pathToFfmpeg from 'ffmpeg-for-homebridge';
 
-import { DEFAULT_DASHBOARD_TEMPLATE, renderTemplateSnapshot } from './template-renderer.js';
+import { renderTemplateSnapshot } from './template-renderer.js';
+import { loadDashboardTemplate } from './template-storage.js';
+import { DashboardVariableStore } from './variable-engine.js';
 
 interface PendingSession {
   address: string;
@@ -59,11 +62,17 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
   private readonly pendingSessions = new Map<string, PendingSession>();
   private readonly activeSessions = new Map<string, ActiveSession>();
   private readonly ffmpegPath: string;
+  private readonly templateFile: string;
+  private readonly variableStore: DashboardVariableStore;
 
   constructor(
     private readonly log: Logging,
     private readonly api: API,
+    private readonly cameraId: string,
   ) {
+    const storageDirectory = path.join(this.api.user.storagePath(), 'homebridge-dashboard-camera');
+    this.templateFile = path.join(storageDirectory, 'templates.json');
+    this.variableStore = new DashboardVariableStore(path.join(storageDirectory, 'variables.json'));
     this.ffmpegPath = pathToFfmpeg || 'ffmpeg';
     if (!pathToFfmpeg) {
       this.log.warn('Bundled FFmpeg is unavailable; using FFmpeg from the system PATH.');
@@ -74,7 +83,13 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
     const width = Math.max(1, Math.min(1920, Math.floor(request.width)));
     const height = Math.max(1, Math.min(1080, Math.floor(request.height)));
 
-    void renderTemplateSnapshot(DEFAULT_DASHBOARD_TEMPLATE, width, height)
+    void (async () => {
+      const [template, variables] = await Promise.all([
+        loadDashboardTemplate(this.templateFile, this.cameraId),
+        this.variableStore.get(this.cameraId),
+      ]);
+      return renderTemplateSnapshot(template, width, height, variables);
+    })()
       .then(buffer => callback(undefined, buffer))
       .catch(error => callback(error instanceof Error ? error : new Error(String(error))));
   }

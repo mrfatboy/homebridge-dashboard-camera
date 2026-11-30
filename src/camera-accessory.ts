@@ -16,7 +16,7 @@ export class DashboardCameraAccessory {
       .setCharacteristic(hap.Characteristic.Model, 'Dashboard Camera')
       .setCharacteristic(hap.Characteristic.SerialNumber, String(accessory.context.cameraId));
 
-    const delegate = new DashboardCameraStreamingDelegate(log, api);
+    const delegate = new DashboardCameraStreamingDelegate(log, api, String(accessory.context.cameraId));
     const controller = new hap.CameraController({
       cameraStreamCount: 2,
       delegate,

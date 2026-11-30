@@ -198,7 +198,10 @@ export function renderTemplateSvg(
   variables: DashboardVariables = {},
 ): string {
   const background = safeColor(template.background, '#18212f');
-  const elements = template.elements.map(element => renderElement(element, variables)).join('');
+  const elements = template.elements
+    .filter(element => element.visible !== false)
+    .map(element => renderElement(element, variables))
+    .join('');
   return [
     '<svg xmlns="http://www.w3.org/2000/svg"',
     ` width="${template.width}" height="${template.height}"`,

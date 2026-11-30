@@ -7,6 +7,7 @@ export interface DashboardTemplate {
 }
 
 export interface TextElement {
+  visible?: boolean;
   id: string;
   type: 'text';
   x: number;
@@ -20,6 +21,7 @@ export interface TextElement {
 }
 
 export interface RectangleElement {
+  visible?: boolean;
   id: string;
   type: 'rectangle';
   x: number;
@@ -33,6 +35,7 @@ export interface RectangleElement {
 }
 
 export interface LineElement {
+  visible?: boolean;
   id: string;
   type: 'line';
   x1: number;
