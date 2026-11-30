@@ -245,7 +245,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
       const args = [
         '-debug_ts',
         '-hide_banner',
-        '-loglevel', 'warning',
+        '-loglevel', 'info',
         '-stats_period', '0.1',
         '-progress', 'pipe:1',
         '-f', 'image2pipe',
