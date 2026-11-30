@@ -324,14 +324,14 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
             this.log.debug(
               `Stream startup [${request.sessionID}]: FFmpeg received its first video frame at the encoder after ${(performance.now() - startupStartedAt).toFixed(1)} ms.`,
             );
-          } else if (!firstMuxerPacketLogged && line.includes('muxer <- type:video')) {
+          } else if (!firstMuxerPacketLogged && line.includes('muxer <- pts:')) {
             firstMuxerPacketLogged = true;
             this.log.debug(
               `Stream startup [${request.sessionID}]: FFmpeg produced its first video output packet after ${(performance.now() - startupStartedAt).toFixed(1)} ms.`,
             );
           }
 
-          if (!/^(demuxer|decoder|filter|encoder|muxer)\s+(?:->|<-)\s/.test(line)) {
+          if (!/\b(?:demuxer|decoder|filter|encoder|muxer)\s+(?:->|<-)\s/.test(line)) {
             if (line.trim()) {
               this.log.debug('FFmpeg:', line.trim());
             }
