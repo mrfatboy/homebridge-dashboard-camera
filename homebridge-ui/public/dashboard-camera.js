@@ -1,9 +1,20 @@
 (() => {
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const WIDTH = 1920;
+  const HEIGHT = 1080;
   const cameraSelect = document.getElementById('camera-select');
   const editorStatus = document.getElementById('editor-status');
   const activeCameraLabel = document.getElementById('active-camera-label');
-  const canvasTitle = document.getElementById('canvas-title');
-  const canvasSubtitle = document.getElementById('canvas-subtitle');
+  const canvas = document.getElementById('template-canvas');
+  const addTextButton = document.getElementById('add-text');
+  const addRectangleButton = document.getElementById('add-rectangle');
+  const addLineButton = document.getElementById('add-line');
+
+  const templates = new Map();
+  let activeCameraId = '';
+  let selectedElementId = null;
+  let dragState = null;
+  let nextElementNumber = 1;
 
   function showStatus(message) {
     editorStatus.textContent = message;
@@ -28,19 +39,338 @@
     return ids;
   }
 
+  function createElement(tag, attributes = {}) {
+    const element = document.createElementNS(SVG_NS, tag);
+    for (const [name, value] of Object.entries(attributes)) {
+      element.setAttribute(name, String(value));
+    }
+    return element;
+  }
+
+  function createId() {
+    return `element-${nextElementNumber++}`;
+  }
+
+  function currentTemplate() {
+    return templates.get(activeCameraId);
+  }
+
+  function elementBounds(element) {
+    if (element.type === 'rectangle') {
+      return {
+        x: element.x,
+        y: element.y,
+        width: element.width,
+        height: element.height,
+      };
+    }
+
+    if (element.type === 'text') {
+      const width = Math.max(element.fontSize * 2, element.text.length * element.fontSize * 0.62);
+      const x = element.align === 'middle'
+        ? element.x - width / 2
+        : element.align === 'end' ? element.x - width : element.x;
+      return {
+        x,
+        y: element.y - element.fontSize,
+        width,
+        height: element.fontSize * 1.25,
+      };
+    }
+
+    const left = Math.min(element.x1, element.x2);
+    const top = Math.min(element.y1, element.y2);
+    return {
+      x: left,
+      y: top,
+      width: Math.max(1, Math.abs(element.x2 - element.x1)),
+      height: Math.max(1, Math.abs(element.y2 - element.y1)),
+    };
+  }
+
+  function drawElement(element) {
+    let node;
+
+    if (element.type === 'text') {
+      node = createElement('text', {
+        x: element.x,
+        y: element.y,
+        fill: element.color,
+        'font-family': element.fontFamily,
+        'font-size': element.fontSize,
+        'font-weight': element.fontWeight,
+        'text-anchor': element.align === 'middle' ? 'middle' : element.align === 'end' ? 'end' : 'start',
+        'pointer-events': 'all',
+      });
+      node.textContent = element.text;
+    } else if (element.type === 'rectangle') {
+      node = createElement('rect', {
+        x: element.x,
+        y: element.y,
+        width: element.width,
+        height: element.height,
+        rx: element.radius,
+        fill: element.fill,
+        stroke: element.stroke,
+        'stroke-width': element.strokeWidth,
+        'pointer-events': 'all',
+      });
+    } else {
+      node = createElement('line', {
+        x1: element.x1,
+        y1: element.y1,
+        x2: element.x2,
+        y2: element.y2,
+        stroke: element.color,
+        'stroke-width': element.strokeWidth,
+        'stroke-linecap': 'round',
+        'pointer-events': 'stroke',
+      });
+    }
+
+    node.dataset.elementId = element.id;
+    node.classList.add('template-element');
+    return node;
+  }
+
+  function drawSelection(element) {
+    if (element.type === 'line') {
+      const endpoint = createElement('circle', {
+        cx: element.x2,
+        cy: element.y2,
+        r: 17,
+        class: 'resize-handle',
+        'data-role': 'resize',
+      });
+      canvas.appendChild(endpoint);
+      return;
+    }
+
+    const bounds = elementBounds(element);
+    const outline = createElement('rect', {
+      x: bounds.x - 8,
+      y: bounds.y - 8,
+      width: bounds.width + 16,
+      height: bounds.height + 16,
+      class: 'selection-outline',
+      'pointer-events': 'none',
+    });
+    const handle = createElement('rect', {
+      x: bounds.x + bounds.width - 14,
+      y: bounds.y + bounds.height - 14,
+      width: 28,
+      height: 28,
+      rx: 4,
+      class: 'resize-handle',
+      'data-role': 'resize',
+    });
+    canvas.append(outline, handle);
+  }
+
+  function renderCanvas() {
+    canvas.replaceChildren(createElement('rect', {
+      x: 0,
+      y: 0,
+      width: WIDTH,
+      height: HEIGHT,
+      class: 'canvas-background',
+    }));
+
+    const template = currentTemplate();
+    if (!template) {
+      return;
+    }
+
+    for (const element of template.elements) {
+      canvas.appendChild(drawElement(element));
+    }
+
+    const selected = template.elements.find(element => element.id === selectedElementId);
+    if (selected) {
+      drawSelection(selected);
+    }
+  }
+
+  function addElement(type) {
+    const template = currentTemplate();
+    if (!template) {
+      return;
+    }
+
+    let element;
+    if (type === 'text') {
+      element = {
+        id: createId(),
+        type: 'text',
+        x: 160,
+        y: 180,
+        text: 'New text',
+        fontFamily: 'Arial, sans-serif',
+        fontSize: 64,
+        fontWeight: 'bold',
+        color: '#ffffff',
+        align: 'start',
+      };
+    } else if (type === 'rectangle') {
+      element = {
+        id: createId(),
+        type: 'rectangle',
+        x: 160,
+        y: 220,
+        width: 420,
+        height: 240,
+        fill: '#26364a',
+        stroke: '#9fc5e8',
+        strokeWidth: 3,
+        radius: 16,
+      };
+    } else {
+      element = {
+        id: createId(),
+        type: 'line',
+        x1: 160,
+        y1: 220,
+        x2: 620,
+        y2: 420,
+        color: '#ffffff',
+        strokeWidth: 6,
+      };
+    }
+
+    template.elements.push(element);
+    selectedElementId = element.id;
+    renderCanvas();
+    showStatus(`Added ${type}. Drag to move; drag the handle to resize.`);
+  }
+
+  function canvasPoint(event) {
+    const matrix = canvas.getScreenCTM();
+    if (!matrix) {
+      return { x: 0, y: 0 };
+    }
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    return {
+      x: Math.max(0, Math.min(WIDTH, point.x)),
+      y: Math.max(0, Math.min(HEIGHT, point.y)),
+    };
+  }
+
+  function findElement(id) {
+    return currentTemplate()?.elements.find(element => element.id === id);
+  }
+
+  function onPointerDown(event) {
+    if (!activeCameraId) {
+      return;
+    }
+
+    const point = canvasPoint(event);
+    const target = event.target;
+    const isResize = target.dataset.role === 'resize';
+    const elementId = isResize
+      ? selectedElementId
+      : target.dataset.elementId || null;
+
+    if (!elementId) {
+      selectedElementId = null;
+      renderCanvas();
+      showStatus('No element selected.');
+      return;
+    }
+
+    const element = findElement(elementId);
+    if (!element) {
+      return;
+    }
+
+    selectedElementId = elementId;
+    dragState = {
+      elementId,
+      mode: isResize ? 'resize' : 'move',
+      startX: point.x,
+      startY: point.y,
+      original: { ...element },
+    };
+    renderCanvas();
+    canvas.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  }
+
+  function onPointerMove(event) {
+    if (!dragState) {
+      return;
+    }
+
+    const element = findElement(dragState.elementId);
+    if (!element) {
+      return;
+    }
+
+    const point = canvasPoint(event);
+    const dx = point.x - dragState.startX;
+    const dy = point.y - dragState.startY;
+    const original = dragState.original;
+
+    if (dragState.mode === 'move') {
+      if (element.type === 'line') {
+        element.x1 = original.x1 + dx;
+        element.y1 = original.y1 + dy;
+        element.x2 = original.x2 + dx;
+        element.y2 = original.y2 + dy;
+      } else {
+        element.x = Math.max(0, Math.min(WIDTH, original.x + dx));
+        element.y = Math.max(0, Math.min(HEIGHT, original.y + dy));
+      }
+    } else if (element.type === 'rectangle') {
+      element.width = Math.max(20, Math.min(WIDTH - element.x, original.width + dx));
+      element.height = Math.max(20, Math.min(HEIGHT - element.y, original.height + dy));
+    } else if (element.type === 'text') {
+      element.fontSize = Math.max(12, Math.min(240, original.fontSize + dy));
+    } else if (element.type === 'line') {
+      element.x2 = Math.max(0, Math.min(WIDTH, original.x2 + dx));
+      element.y2 = Math.max(0, Math.min(HEIGHT, original.y2 + dy));
+    }
+
+    renderCanvas();
+  }
+
+  function onPointerUp(event) {
+    if (!dragState) {
+      return;
+    }
+    dragState = null;
+    if (canvas.hasPointerCapture(event.pointerId)) {
+      canvas.releasePointerCapture(event.pointerId);
+    }
+  }
+
   function selectCamera(cameraId) {
+    activeCameraId = cameraId;
+    selectedElementId = null;
+
     if (!cameraId) {
       activeCameraLabel.textContent = 'No camera selected';
-      canvasTitle.textContent = 'Your dashboard canvas';
-      canvasSubtitle.textContent = 'Select a camera to prepare its template workspace.';
+      addTextButton.disabled = true;
+      addRectangleButton.disabled = true;
+      addLineButton.disabled = true;
+      renderCanvas();
       showStatus('No camera is selected.');
       return;
     }
 
+    if (!templates.has(cameraId)) {
+      templates.set(cameraId, {
+        background: '#18212f',
+        elements: [],
+      });
+    }
+
     activeCameraLabel.textContent = cameraId;
-    canvasTitle.textContent = cameraId;
-    canvasSubtitle.textContent = 'This camera has its own template workspace.';
-    showStatus(`Selected camera: ${cameraId} · Template editing tools are coming next.`);
+    addTextButton.disabled = false;
+    addRectangleButton.disabled = false;
+    addLineButton.disabled = false;
+    renderCanvas();
+    showStatus(`Selected ${cameraId}. Add an element to begin designing its canvas.`);
   }
 
   async function initializeEditor() {
@@ -54,7 +384,6 @@
       const configBlocks = await window.homebridge.getPluginConfig();
       const platformConfig = configBlocks.find(block => block.platform === 'DashboardCamera');
       const cameraIds = getCameraIds(platformConfig);
-
       cameraSelect.replaceChildren();
 
       if (cameraIds.length === 0) {
@@ -72,7 +401,6 @@
       cameraSelect.disabled = false;
       cameraSelect.addEventListener('change', () => selectCamera(cameraSelect.value));
       selectCamera(cameraIds[0]);
-      showStatus(`Ready · ${cameraIds.length} configured camera${cameraIds.length === 1 ? '' : 's'}`);
     } catch (error) {
       cameraSelect.replaceChildren(new Option('Unable to load cameras', ''));
       cameraSelect.disabled = true;
@@ -80,6 +408,14 @@
       console.error('[DashboardCamera] Failed to load plugin configuration:', error);
     }
   }
+
+  addTextButton.addEventListener('click', () => addElement('text'));
+  addRectangleButton.addEventListener('click', () => addElement('rectangle'));
+  addLineButton.addEventListener('click', () => addElement('line'));
+  canvas.addEventListener('pointerdown', onPointerDown);
+  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerup', onPointerUp);
+  canvas.addEventListener('pointercancel', onPointerUp);
 
   initializeEditor();
 })();
