@@ -18,6 +18,7 @@
   let activeCameraId = '';
   let selectedElementId = null;
   let dragState = null;
+  let lastTextPointerDown = null;
   let nextElementNumber = 1;
 
   function showStatus(message) {
@@ -272,20 +273,6 @@
     textEditorInput.select();
   }
 
-  function onCanvasDoubleClick(event) {
-    const target = event.target instanceof Element
-      ? event.target.closest('[data-element-id]')
-      : null;
-    const elementId = target?.getAttribute('data-element-id') || selectedElementId;
-    const element = elementId ? findElement(elementId) : null;
-
-    if (element?.type !== 'text') {
-      return;
-    }
-
-    event.preventDefault();
-    openTextEditor(element);
-  }
 
   function onPointerDown(event) {
     if (!activeCameraId) {
@@ -296,12 +283,23 @@
     const clickedElementId = target.dataset.elementId || null;
     const clickedElement = clickedElementId ? findElement(clickedElementId) : null;
 
-    // Pointer-down click counts remain reliable even when selection rendering
-    // replaces the SVG node between the first and second click.
-    if (event.detail >= 2 && clickedElement?.type === 'text') {
-      event.preventDefault();
-      openTextEditor(clickedElement);
-      return;
+    // Track consecutive presses on the same text element. Selection rendering
+    // replaces SVG nodes, so native dblclick targeting is not reliable here.
+    if (clickedElement?.type === 'text') {
+      const now = Date.now();
+      const isDoubleClick = lastTextPointerDown?.elementId === clickedElementId
+        && now - lastTextPointerDown.time <= 500;
+      lastTextPointerDown = { elementId: clickedElementId, time: now };
+
+      if (isDoubleClick) {
+        lastTextPointerDown = null;
+        dragState = null;
+        event.preventDefault();
+        openTextEditor(clickedElement);
+        return;
+      }
+    } else {
+      lastTextPointerDown = null;
     }
 
     const point = canvasPoint(event);
@@ -463,7 +461,6 @@
   });
 
   cancelTextEditButton.addEventListener('click', () => textEditorDialog.close());
-  canvas.addEventListener('dblclick', onCanvasDoubleClick);
   addTextButton.addEventListener('click', () => addElement('text'));
   addRectangleButton.addEventListener('click', () => addElement('rectangle'));
   addLineButton.addEventListener('click', () => addElement('line'));
