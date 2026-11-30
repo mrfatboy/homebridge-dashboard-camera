@@ -20,6 +20,7 @@
   const loadTemplateButton = document.getElementById('load-template');
 
   const templates = new Map();
+  const loadedCameraIds = new Set();
   let activeCameraId = '';
   let selectedElementId = null;
   let dragState = null;
@@ -572,7 +573,10 @@
   }
 
 
-  async function loadTemplate(cameraId = activeCameraId) {
+  async function loadTemplate(cameraId = activeCameraId, force = false) {
+    if (!force && loadedCameraIds.has(cameraId)) {
+      return;
+    }
     if (!cameraId || !window.homebridge || typeof window.homebridge.request !== 'function') {
       showStatus('Template storage is unavailable.');
       return;
@@ -585,6 +589,7 @@
         return;
       }
 
+      loadedCameraIds.add(cameraId);
       if (response?.template) {
         templates.set(cameraId, response.template);
         selectedElementId = null;
@@ -618,6 +623,7 @@
         cameraId: activeCameraId,
         template,
       });
+      loadedCameraIds.add(activeCameraId);
       showStatus(`Saved template for ${activeCameraId}.`);
       if (window.homebridge.toast?.success) {
         window.homebridge.toast.success(`Template saved for ${activeCameraId}.`);
@@ -723,7 +729,7 @@
   addRectangleButton.addEventListener('click', () => addElement('rectangle'));
   addLineButton.addEventListener('click', () => addElement('line'));
   saveTemplateButton.addEventListener('click', saveTemplate);
-  loadTemplateButton.addEventListener('click', () => loadTemplate());
+  loadTemplateButton.addEventListener('click', () => loadTemplate(activeCameraId, true));
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
