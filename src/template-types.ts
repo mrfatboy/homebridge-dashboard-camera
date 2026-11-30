@@ -1,0 +1,46 @@
+export interface DashboardTemplate {
+  version: 1;
+  width: 1920;
+  height: 1080;
+  background: string;
+  elements: DashboardElement[];
+}
+
+export interface TextElement {
+  id: string;
+  type: 'text';
+  x: number;
+  y: number;
+  text: string;
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: 'normal' | 'bold';
+  color: string;
+  align: 'start' | 'middle' | 'end';
+}
+
+export interface RectangleElement {
+  id: string;
+  type: 'rectangle';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  fill: string;
+  stroke?: string;
+  strokeWidth?: number;
+  radius?: number;
+}
+
+export interface LineElement {
+  id: string;
+  type: 'line';
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  color: string;
+  strokeWidth: number;
+}
+
+export type DashboardElement = TextElement | RectangleElement | LineElement;

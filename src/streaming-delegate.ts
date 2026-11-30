@@ -14,8 +14,9 @@ import type {
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createSocket } from 'node:dgram';
 import { Buffer } from 'node:buffer';
-import sharp from 'sharp';
 import pathToFfmpeg from 'ffmpeg-for-homebridge';
+
+import { DEFAULT_DASHBOARD_TEMPLATE, renderTemplateSnapshot } from './template-renderer.js';
 
 interface PendingSession {
   address: string;
@@ -72,18 +73,8 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
   handleSnapshotRequest(request: SnapshotRequest, callback: SnapshotRequestCallback): void {
     const width = Math.max(1, Math.min(1920, Math.floor(request.width)));
     const height = Math.max(1, Math.min(1080, Math.floor(request.height)));
-    const svg = Buffer.from(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-        <rect width="100%" height="100%" fill="#18212f"/>
-        <rect x="3%" y="7%" width="94%" height="86%" rx="18" fill="#26364a"/>
-        <text x="50%" y="43%" fill="#ffffff" font-family="Arial,sans-serif" font-size="${Math.max(18, Math.floor(height / 12))}" text-anchor="middle">Dashboard Camera</text>
-        <text x="50%" y="57%" fill="#9fc5e8" font-family="Arial,sans-serif" font-size="${Math.max(12, Math.floor(height / 24))}" text-anchor="middle">Camera proof of concept</text>
-      </svg>`,
-    );
 
-    void sharp(svg)
-      .jpeg({ quality: 85 })
-      .toBuffer()
+    void renderTemplateSnapshot(DEFAULT_DASHBOARD_TEMPLATE, width, height)
       .then(buffer => callback(undefined, buffer))
       .catch(error => callback(error instanceof Error ? error : new Error(String(error))));
   }
