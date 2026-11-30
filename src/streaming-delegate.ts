@@ -16,7 +16,7 @@ import type {
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { createSocket } from 'node:dgram';
 import { Buffer } from 'node:buffer';
@@ -37,8 +37,13 @@ interface PendingSession {
 
 interface ActiveSession {
   localPort: number;
-  imagePath: string;
   process: ChildProcess;
+  currentFrame: Buffer;
+  storageSignature: string;
+  frameTimer?: ReturnType<typeof setInterval>;
+  refreshTimer?: ReturnType<typeof setInterval>;
+  refreshing: boolean;
+  waitingForDrain: boolean;
 }
 
 const profileNames = ['baseline', 'main', 'high'];
@@ -116,6 +121,85 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
     void this.startStreamInternal(request, callback);
   }
 
+  private async getStorageSignature(): Promise<string> {
+    const getFileSignature = async (file: string): Promise<string> => {
+      try {
+        const details = await stat(file);
+        return `${details.mtimeMs}:${details.size}`;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+          return 'missing';
+        }
+        throw error;
+      }
+    };
+
+    const [template, variables] = await Promise.all([
+      getFileSignature(this.templateFile),
+      getFileSignature(path.join(this.storageDirectory, 'variables.json')),
+    ]);
+    return `${template}|${variables}`;
+  }
+
+  private startSessionFrameDelivery(
+    sessionId: string,
+    active: ActiveSession,
+    fps: number,
+  ): void {
+    const currentSession = (): boolean => this.activeSessions.get(sessionId) === active;
+
+    const sendFrame = (): void => {
+      if (!currentSession() || active.waitingForDrain || !active.process.stdin || active.process.stdin.destroyed) {
+        return;
+      }
+      if (!active.process.stdin.write(active.currentFrame)) {
+        active.waitingForDrain = true;
+      }
+    };
+
+    active.process.stdin?.on('drain', () => {
+      active.waitingForDrain = false;
+    });
+    active.process.stdin?.on('error', error => {
+      this.log.debug('FFmpeg input pipe:', error.message);
+    });
+
+    sendFrame();
+    active.frameTimer = setInterval(sendFrame, 1000 / fps);
+    active.refreshTimer = setInterval(() => {
+      if (!currentSession() || active.refreshing) {
+        return;
+      }
+
+      active.refreshing = true;
+      void (async () => {
+        const signature = await this.getStorageSignature();
+        if (signature === active.storageSignature) {
+          return;
+        }
+
+        const [template, variables] = await Promise.all([
+          loadDashboardTemplate(this.templateFile, this.cameraId),
+          this.variableStore.get(this.cameraId),
+        ]);
+        const frame = await renderTemplateSnapshot(template, active.currentFrame.width, active.currentFrame.height, variables);
+        if (currentSession()) {
+          active.currentFrame = frame;
+          active.storageSignature = signature;
+        }
+      })()
+        .catch(error => {
+          this.log.debug(
+            'Could not refresh dashboard stream frame:',
+            error instanceof Error ? error.message : String(error),
+          );
+        })
+        .finally(() => {
+          active.refreshing = false;
+        });
+    }, 500);
+  }
+
   private async startStreamInternal(
     request: StartStreamRequest,
     callback: StreamRequestCallback,
@@ -132,9 +216,9 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
     const targetAddress = session.addressVersion === 'ipv6'
       ? `[${session.address}]`
       : session.address;
-    let imagePath: string | undefined;
 
     try {
+      const storageSignature = await this.getStorageSignature();
       const [template, variables] = await Promise.all([
         loadDashboardTemplate(this.templateFile, this.cameraId),
         this.variableStore.get(this.cameraId),
@@ -144,21 +228,13 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         return;
       }
 
-      await mkdir(this.storageDirectory, { recursive: true, mode: 0o700 });
-      const streamImagePath = path.join(this.storageDirectory, `stream-${randomUUID()}.jpg`);
-      imagePath = streamImagePath;
-      await writeFile(streamImagePath, image, { mode: 0o600, flag: 'wx' });
-      if (this.pendingSessions.get(request.sessionID) !== session) {
-        await rm(streamImagePath, { force: true });
-        return;
-      }
-
       const args = [
         '-hide_banner',
         '-loglevel', 'warning',
-        '-loop', '1',
+        '-f', 'image2pipe',
+        '-vcodec', 'mjpeg',
         '-framerate', String(video.fps),
-        '-i', streamImagePath,
+        '-i', 'pipe:0',
         '-an', '-sn', '-dn',
         '-c:v', 'libx264',
         '-preset', 'ultrafast',
@@ -177,7 +253,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         `srtp://${targetAddress}:${session.videoPort}?rtcpport=${session.videoPort}&localrtcpport=${session.localPort}&pkt_size=${video.mtu}`,
       ];
 
-      const child = spawn(this.ffmpegPath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+      const child = spawn(this.ffmpegPath, args, { stdio: ['pipe', 'ignore', 'pipe'] });
       let callbackSent = false;
       const complete = (error?: Error): void => {
         if (!callbackSent) {
@@ -186,7 +262,19 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         }
       };
 
-      child.once('spawn', () => complete());
+      const active: ActiveSession = {
+        localPort: session.localPort,
+        process: child,
+        currentFrame: image,
+        storageSignature,
+        refreshing: false,
+        waitingForDrain: false,
+      };
+
+      child.once('spawn', () => {
+        complete();
+        this.startSessionFrameDelivery(request.sessionID, active, video.fps);
+      });
       child.stderr?.on('data', data => {
         this.log.debug('FFmpeg:', String(data).trim());
       });
@@ -201,23 +289,27 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         if (!callbackSent && code !== 0) {
           complete(new Error('FFmpeg exited before the video stream started.'));
         }
+        this.clearSessionTimers(active);
         this.activeSessions.delete(request.sessionID);
         allocatedPorts.delete(session.localPort);
-        void rm(streamImagePath, { force: true }).catch(() => {});
       });
 
-      this.activeSessions.set(request.sessionID, {
-        localPort: session.localPort,
-        imagePath: streamImagePath,
-        process: child,
-      });
+      this.activeSessions.set(request.sessionID, active);
       this.pendingSessions.delete(request.sessionID);
     } catch (error) {
-      if (imagePath) {
-        await rm(imagePath, { force: true }).catch(() => {});
-      }
       this.stopSession(request.sessionID);
       callback(error instanceof Error ? error : new Error(String(error)));
+    }
+  }
+
+  private clearSessionTimers(active: ActiveSession): void {
+    if (active.frameTimer) {
+      clearInterval(active.frameTimer);
+      active.frameTimer = undefined;
+    }
+    if (active.refreshTimer) {
+      clearInterval(active.refreshTimer);
+      active.refreshTimer = undefined;
     }
   }
 
@@ -264,8 +356,9 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
   private stopSession(sessionId: string): void {
     const active = this.activeSessions.get(sessionId);
     if (active) {
+      this.clearSessionTimers(active);
+      active.process.stdin?.end();
       active.process.kill('SIGTERM');
-      void rm(active.imagePath, { force: true }).catch(() => {});
       allocatedPorts.delete(active.localPort);
       this.activeSessions.delete(sessionId);
     }
