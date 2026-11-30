@@ -243,6 +243,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
       }
 
       const args = [
+        '-debug_ts',
         '-hide_banner',
         '-loglevel', 'warning',
         '-stats_period', '0.1',
@@ -309,8 +310,33 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
           }
         }
       });
+      let stderrBuffer = '';
+      let firstEncoderInputLogged = false;
+      let firstMuxerPacketLogged = false;
       child.stderr?.on('data', data => {
-        this.log.debug('FFmpeg:', String(data).trim());
+        stderrBuffer += String(data);
+        const lines = stderrBuffer.split(/\r?\n/);
+        stderrBuffer = lines.pop() ?? '';
+
+        for (const line of lines) {
+          if (!firstEncoderInputLogged && line.includes('encoder <- type:video')) {
+            firstEncoderInputLogged = true;
+            this.log.debug(
+              `Stream startup [${request.sessionID}]: FFmpeg received its first video frame at the encoder after ${(performance.now() - startupStartedAt).toFixed(1)} ms.`,
+            );
+          } else if (!firstMuxerPacketLogged && line.includes('muxer <- type:video')) {
+            firstMuxerPacketLogged = true;
+            this.log.debug(
+              `Stream startup [${request.sessionID}]: FFmpeg produced its first video output packet after ${(performance.now() - startupStartedAt).toFixed(1)} ms.`,
+            );
+          }
+
+          if (!/^(demuxer|decoder|filter|encoder|muxer) (?:->|<-) type:video/.test(line)) {
+            if (line.trim()) {
+              this.log.debug('FFmpeg:', line.trim());
+            }
+          }
+        }
       });
       child.once('error', error => {
         complete(new Error(`Unable to start FFmpeg (${this.ffmpegPath}): ${error.message}`));
