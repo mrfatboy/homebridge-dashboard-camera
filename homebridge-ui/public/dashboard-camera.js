@@ -1023,14 +1023,14 @@
         selectedElementId = null;
         renderCanvas();
         renderProperties();
-        showStatus(`Loaded saved template for \${cameraId}.`);
+        showStatus(`Loaded saved template for ${cameraId}.`);
       } else {
         showStatus(`No saved template exists for \${cameraId}. Add elements to begin.`);
       }
       return true;
     } catch (error) {
       if (activeCameraId === cameraId) {
-        showError(`Could not load the saved template: \${error.message || 'Unknown error'}`);
+        showError(`Could not load the saved template: ${error.message || 'Unknown error'}`);
       }
       return false;
     }
