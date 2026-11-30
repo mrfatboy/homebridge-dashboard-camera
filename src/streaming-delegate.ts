@@ -39,6 +39,8 @@ interface ActiveSession {
   localPort: number;
   process: ChildProcess;
   currentFrame: Buffer;
+  width: number;
+  height: number;
   storageSignature: string;
   frameTimer?: ReturnType<typeof setInterval>;
   refreshTimer?: ReturnType<typeof setInterval>;
@@ -182,7 +184,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
           loadDashboardTemplate(this.templateFile, this.cameraId),
           this.variableStore.get(this.cameraId),
         ]);
-        const frame = await renderTemplateSnapshot(template, active.currentFrame.width, active.currentFrame.height, variables);
+        const frame = await renderTemplateSnapshot(template, active.width, active.height, variables);
         if (currentSession()) {
           active.currentFrame = frame;
           active.storageSignature = signature;
@@ -266,6 +268,8 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         localPort: session.localPort,
         process: child,
         currentFrame: image,
+        width: video.width,
+        height: video.height,
         storageSignature,
         refreshing: false,
         waitingForDrain: false,
