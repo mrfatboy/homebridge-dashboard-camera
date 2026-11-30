@@ -4,7 +4,7 @@
   "singular": "Camera",
   "plural": "Cameras",
   "headerDisplay": "Homebridge Dashboard Camera",
-  "footerDisplay": "Creates a virtual HomeKit camera with a generated test-pattern image and live video stream.",
+  "footerDisplay": "Creates independent virtual HomeKit cameras with generated dashboard snapshots and live video streams.",
   "schema": {
     "type": "object",
     "properties": {
@@ -13,18 +13,42 @@
         "type": "string",
         "default": "Dashboard Camera"
       },
+      "cameras": {
+        "title": "Cameras",
+        "type": "array",
+        "description": "Configure one or more independent HomeKit cameras. Camera IDs must be unique and remain stable.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "cameraId": {
+              "title": "Camera ID",
+              "type": "string",
+              "description": "Stable identifier containing 1–64 letters, numbers, dots, underscores, or hyphens. Changing it creates a new HomeKit camera accessory."
+            },
+            "cameraName": {
+              "title": "Camera Name",
+              "type": "string"
+            }
+          },
+          "required": ["cameraId", "cameraName"]
+        },
+        "default": [
+          {
+            "cameraId": "dashboard-camera",
+            "cameraName": "Dashboard Camera"
+          }
+        ]
+      },
       "cameraId": {
-        "title": "Camera ID",
+        "title": "Legacy Camera ID",
         "type": "string",
-        "default": "dashboard-camera",
-        "description": "Stable identifier. Changing this creates a new HomeKit camera accessory."
+        "description": "Backward compatibility for existing single-camera configurations. Use the Cameras list for new configurations."
       },
       "cameraName": {
-        "title": "Camera Name",
+        "title": "Legacy Camera Name",
         "type": "string",
-        "default": "Dashboard Camera"
+        "description": "Backward compatibility for existing single-camera configurations. Use the Cameras list for new configurations."
       }
-    },
-    "required": ["cameraId", "cameraName"]
+    }
   }
 }

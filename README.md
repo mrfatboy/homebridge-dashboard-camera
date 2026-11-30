@@ -2,11 +2,11 @@
 
 A Homebridge plugin for creating virtual HomeKit cameras that display configurable dashboard layouts.
 
-The planned plugin will support multiple independent cameras, a visual template editor, dynamic text variables, an authenticated HTTP API, and polling data from external services.
+The planned plugin will support a visual template editor, dynamic text variables, an authenticated HTTP API, and polling data from external services.
 
 ## Project status
 
-**Early development.** This milestone adds a single virtual HomeKit camera with a generated JPEG snapshot and an H.264 live test-pattern stream. The dashboard template renderer and editor are not implemented yet.
+**Early development.** The plugin currently supports multiple independent virtual HomeKit camera accessories. Each camera has its own stable ID, HomeKit accessory, snapshot handler, and live-streaming delegate. Snapshots use the dashboard template renderer; live video is currently an FFmpeg-generated test pattern.
 
 ## Requirements
 
@@ -35,12 +35,33 @@ The TypeScript source is in `src/`. Build output is written to `dist/`.
 
 ## Homebridge platform configuration
 
-Add the `DashboardCamera` platform using Homebridge Config UI X. Configure a stable Camera ID and a Camera Name. Changing the Camera ID creates a new HomeKit accessory.
+Add one `DashboardCamera` platform using Homebridge Config UI X. Configure each camera in the `cameras` array:
 
-## Current proof-of-concept limitations
+```json
+{
+  "platform": "DashboardCamera",
+  "cameras": [
+    {
+      "cameraId": "garage",
+      "cameraName": "Garage Camera"
+    },
+    {
+      "cameraId": "weather",
+      "cameraName": "Weather Camera"
+    }
+  ]
+}
+```
 
-- One camera is created per configured platform instance.
-- The snapshot is a generated placeholder graphic.
+Each camera ID must be unique and contain 1–64 letters, numbers, dots, underscores, or hyphens. Keep IDs stable: changing an ID creates a new HomeKit accessory. Changing only a camera name updates the existing accessory name.
+
+Existing single-camera configurations using `cameraId` and `cameraName` remain supported. New configurations should use the `cameras` array.
+
+Removing a camera from the configuration unregisters its cached Homebridge accessory. Duplicate or invalid IDs are skipped and reported in the Homebridge log.
+
+## Current limitations
+
+- Cameras currently share the default dashboard template; per-camera template editing and persistence are planned for a later phase.
 - Live video is an FFmpeg-generated test pattern, not yet the dashboard image.
 - No audio, motion detection, or HomeKit Secure Video support.
 - Live stream reconfiguration is acknowledged but does not yet change the active encoder settings.
