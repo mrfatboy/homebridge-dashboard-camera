@@ -47,15 +47,20 @@ The dashboard displays:
 Garage: OPEN
 ```
 
-You can also use filters:
+You can also apply filters to a variable. Put a pipe (`|`) between the variable name and each filter:
 
-| Expression | Result |
-|---|---|
-| `{{garage_status | uppercase}}` | OPEN |
-| `{{garage_status | lowercase}}` | open |
-| `{{garage_status | trim}}` | Removes surrounding whitespace |
-| `{{garage_status | default("Unknown")}}` | Uses a fallback value |
-| `{{outside_temperature | fixed(1)}}` | Formats a number to 1 decimal place |
+- `{{garage_status | uppercase}}` — converts the value to uppercase (for example, `open` becomes `OPEN`).
+- `{{garage_status | lowercase}}` — converts the value to lowercase.
+- `{{garage_status | trim}}` — removes surrounding whitespace.
+- `{{garage_status | default("Unknown")}}` — displays `Unknown` when the value is empty or missing.
+- `{{outside_temperature | fixed(1)}}` — formats a numeric value to one decimal place.
+
+You can combine filters. They are applied from left to right:
+
+```text
+{{garage_status | trim | uppercase}}
+{{garage_status | trim | default("Unknown")}}
+```
 
 Each camera has its own independent set of variables.
 
