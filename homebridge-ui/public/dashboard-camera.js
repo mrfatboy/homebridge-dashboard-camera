@@ -259,7 +259,10 @@
       control.className = 'form-control property-control';
       control.value = String(element[field.key]);
       control.dataset.property = field.key;
-      control.addEventListener(field.type === 'text' || field.type === 'textarea' ? 'input' : 'change', () => {
+      const eventType = field.type === 'text' || field.type === 'textarea' || field.type === 'color'
+        ? 'input'
+        : 'change';
+      control.addEventListener(eventType, () => {
         const current = findElement(selectedElementId);
         if (!current || current.id !== element.id) {
           return;
