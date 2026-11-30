@@ -245,6 +245,8 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
       const args = [
         '-hide_banner',
         '-loglevel', 'warning',
+        '-stats_period', '0.1',
+        '-progress', 'pipe:1',
         '-f', 'image2pipe',
         '-vcodec', 'mjpeg',
         '-framerate', String(video.fps),
@@ -267,7 +269,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         `srtp://${targetAddress}:${session.videoPort}?rtcpport=${session.videoPort}&localrtcpport=${session.localPort}&pkt_size=${video.mtu}`,
       ];
 
-      const child = spawn(this.ffmpegPath, args, { stdio: ['pipe', 'ignore', 'pipe'] });
+      const child = spawn(this.ffmpegPath, args, { stdio: ['pipe', 'pipe', 'pipe'] });
       let callbackSent = false;
       const complete = (error?: Error): void => {
         if (!callbackSent) {
@@ -291,6 +293,21 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         this.log.debug(`Stream startup [${request.sessionID}]: FFmpeg spawned after ${(performance.now() - startupStartedAt).toFixed(1)} ms.`);
         complete();
         this.startSessionFrameDelivery(request.sessionID, active, video.fps, startupStartedAt);
+      });
+      let progressBuffer = '';
+      let firstEncodedFrameLogged = false;
+      child.stdout?.on('data', data => {
+        progressBuffer += String(data);
+        const lines = progressBuffer.split(/\r?\n/);
+        progressBuffer = lines.pop() ?? '';
+        for (const line of lines) {
+          if (!firstEncodedFrameLogged && /^frame=\s*[1-9]\d*$/.test(line)) {
+            firstEncodedFrameLogged = true;
+            this.log.debug(
+              `Stream startup [${request.sessionID}]: FFmpeg reported its first encoded video frame after ${(performance.now() - startupStartedAt).toFixed(1)} ms.`,
+            );
+          }
+        }
       });
       child.stderr?.on('data', data => {
         this.log.debug('FFmpeg:', String(data).trim());
