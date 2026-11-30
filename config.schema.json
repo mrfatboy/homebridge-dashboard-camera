@@ -30,7 +30,10 @@
               "type": "string"
             }
           },
-          "required": ["cameraId", "cameraName"]
+          "required": [
+            "cameraId",
+            "cameraName"
+          ]
         },
         "default": [
           {
@@ -38,16 +41,6 @@
             "cameraName": "Dashboard Camera"
           }
         ]
-      },
-      "cameraId": {
-        "title": "Legacy Camera ID",
-        "type": "string",
-        "description": "Backward compatibility for existing single-camera configurations. Use the Cameras list for new configurations."
-      },
-      "cameraName": {
-        "title": "Legacy Camera Name",
-        "type": "string",
-        "description": "Backward compatibility for existing single-camera configurations. Use the Cameras list for new configurations."
       }
     }
   }
