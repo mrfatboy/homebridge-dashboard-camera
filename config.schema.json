@@ -1,0 +1,30 @@
+{
+  "pluginAlias": "DashboardCamera",
+  "pluginType": "platform",
+  "singular": "Camera",
+  "plural": "Cameras",
+  "headerDisplay": "Homebridge Dashboard Camera",
+  "footerDisplay": "Creates a virtual HomeKit camera with a generated test-pattern image and live video stream.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "title": "Platform Name",
+        "type": "string",
+        "default": "Dashboard Camera"
+      },
+      "cameraId": {
+        "title": "Camera ID",
+        "type": "string",
+        "default": "dashboard-camera",
+        "description": "Stable identifier. Changing this creates a new HomeKit camera accessory."
+      },
+      "cameraName": {
+        "title": "Camera Name",
+        "type": "string",
+        "default": "Dashboard Camera"
+      }
+    },
+    "required": ["cameraId", "cameraName"]
+  }
+}

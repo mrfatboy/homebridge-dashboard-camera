@@ -33,6 +33,10 @@
     "build": "tsc -p tsconfig.json",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
   },
+  "dependencies": {
+    "ffmpeg-for-homebridge": "^2.2.2",
+    "sharp": "^0.34.5"
+  },
   "devDependencies": {
     "@types/node": "^26.2.0",
     "homebridge": "^2.5.1",

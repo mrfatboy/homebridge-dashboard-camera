@@ -1,31 +1,53 @@
 import type { API, DynamicPlatformPlugin, Logging, PlatformAccessory, PlatformConfig } from 'homebridge';
 
+import { DashboardCameraAccessory } from './camera-accessory.js';
+
 export const PLUGIN_NAME = 'homebridge-dashboard-camera';
 export const PLATFORM_NAME = 'DashboardCamera';
 
-/**
- * Entry point for the Dashboard Camera dynamic platform.
- *
- * Camera registration and accessory setup will be added in the camera
- * foundation milestone. This initial class verifies platform loading and
- * uses Homebridge's supported dynamic-platform lifecycle.
- */
+interface DashboardCameraConfig extends PlatformConfig {
+  cameraId?: string;
+  cameraName?: string;
+}
+
 export class DashboardCameraPlatform implements DynamicPlatformPlugin {
+  private readonly cachedAccessories = new Map<string, PlatformAccessory>();
+
   constructor(
     private readonly log: Logging,
-    private readonly config: PlatformConfig,
+    private readonly config: DashboardCameraConfig,
     private readonly api: API,
   ) {
     this.api.on('didFinishLaunching', () => {
-      this.log.info('Dashboard Camera platform initialized:', this.config.name);
+      this.startCamera();
     });
   }
 
-  /**
-   * Homebridge calls this for cached accessories during startup.
-   * Accessory restoration will be implemented with camera registration.
-   */
   configureAccessory(accessory: PlatformAccessory): void {
-    this.log.debug('Found cached accessory:', accessory.displayName);
+    const cameraId = accessory.context.cameraId as string | undefined;
+    if (cameraId) {
+      this.cachedAccessories.set(cameraId, accessory);
+      this.log.debug('Restored cached camera accessory:', accessory.displayName);
+    }
+  }
+
+  private startCamera(): void {
+    const cameraId = this.config.cameraId?.trim() || 'dashboard-camera';
+    const cameraName = this.config.cameraName?.trim() || 'Dashboard Camera';
+    const uuid = this.api.hap.uuid.generate(`${PLUGIN_NAME}:${cameraId}`);
+
+    let accessory = this.cachedAccessories.get(cameraId);
+    if (accessory) {
+      accessory.displayName = cameraName;
+      accessory.context.cameraId = cameraId;
+      this.api.updatePlatformAccessories([accessory]);
+    } else {
+      accessory = new this.api.platformAccessory(cameraName, uuid);
+      accessory.context.cameraId = cameraId;
+      this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
+    }
+
+    new DashboardCameraAccessory(accessory, this.api, this.log);
+    this.log.info('Dashboard camera initialized:', cameraName);
   }
 }
