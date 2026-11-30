@@ -1019,14 +1019,14 @@
         selectedElementId = null;
         renderCanvas();
         renderProperties();
-        showStatus(\`Loaded saved template for \${cameraId}.\`);
+        showStatus(`Loaded saved template for \${cameraId}.`);
       } else {
-        showStatus(\`No saved template exists for \${cameraId}. Add elements to begin.\`);
+        showStatus(`No saved template exists for \${cameraId}. Add elements to begin.`);
       }
       return true;
     } catch (error) {
       if (activeCameraId === cameraId) {
-        showStatus(\`Could not load the saved template: \${error.message || 'Unknown error'}\`);
+        showStatus(`Could not load the saved template: \${error.message || 'Unknown error'}`);
       }
       return false;
     }
@@ -1047,9 +1047,6 @@
       addRectangleButton.disabled = true;
       addLineButton.disabled = true;
       addVariableButton.disabled = true;
-      addTextButton.disabled = true;
-      addRectangleButton.disabled = true;
-      addLineButton.disabled = true;
       cameraVariables.delete('');
       renderVariables();
       renderCanvas();
