@@ -1,6 +1,9 @@
 (() => {
   const cameraSelect = document.getElementById('camera-select');
   const editorStatus = document.getElementById('editor-status');
+  const activeCameraLabel = document.getElementById('active-camera-label');
+  const canvasTitle = document.getElementById('canvas-title');
+  const canvasSubtitle = document.getElementById('canvas-subtitle');
 
   function showStatus(message) {
     editorStatus.textContent = message;
@@ -25,9 +28,24 @@
     return ids;
   }
 
+  function selectCamera(cameraId) {
+    if (!cameraId) {
+      activeCameraLabel.textContent = 'No camera selected';
+      canvasTitle.textContent = 'Your dashboard canvas';
+      canvasSubtitle.textContent = 'Select a camera to prepare its template workspace.';
+      showStatus('No camera is selected.');
+      return;
+    }
+
+    activeCameraLabel.textContent = cameraId;
+    canvasTitle.textContent = cameraId;
+    canvasSubtitle.textContent = 'This camera has its own template workspace.';
+    showStatus(`Selected camera: ${cameraId} · Template editing tools are coming next.`);
+  }
+
   async function initializeEditor() {
     if (!window.homebridge || typeof window.homebridge.getPluginConfig !== 'function') {
-      cameraSelect.innerHTML = '<option value="">Homebridge UI API unavailable</option>';
+      cameraSelect.replaceChildren(new Option('Homebridge UI API unavailable', ''));
       showStatus('Unable to load camera configuration from Homebridge.');
       return;
     }
@@ -42,6 +60,7 @@
       if (cameraIds.length === 0) {
         cameraSelect.add(new Option('No cameras configured', ''));
         cameraSelect.disabled = true;
+        selectCamera('');
         showStatus('Add at least one camera to the DashboardCamera platform configuration.');
         return;
       }
@@ -51,6 +70,8 @@
       }
 
       cameraSelect.disabled = false;
+      cameraSelect.addEventListener('change', () => selectCamera(cameraSelect.value));
+      selectCamera(cameraIds[0]);
       showStatus(`Ready · ${cameraIds.length} configured camera${cameraIds.length === 1 ? '' : 's'}`);
     } catch (error) {
       cameraSelect.replaceChildren(new Option('Unable to load cameras', ''));
