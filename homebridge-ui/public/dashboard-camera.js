@@ -9,6 +9,10 @@
   const addTextButton = document.getElementById('add-text');
   const addRectangleButton = document.getElementById('add-rectangle');
   const addLineButton = document.getElementById('add-line');
+  const textEditorDialog = document.getElementById('text-editor-dialog');
+  const textEditorInput = document.getElementById('text-editor-input');
+  const textEditorForm = document.getElementById('text-editor-form');
+  const cancelTextEditButton = document.getElementById('cancel-text-edit');
 
   const templates = new Map();
   let activeCameraId = '';
@@ -259,6 +263,26 @@
     return currentTemplate()?.elements.find(element => element.id === id);
   }
 
+  function openTextEditor(element) {
+    selectedElementId = element.id;
+    textEditorInput.value = element.text;
+    renderCanvas();
+    textEditorDialog.showModal();
+    textEditorInput.focus();
+    textEditorInput.select();
+  }
+
+  function onCanvasDoubleClick(event) {
+    const elementId = event.target.dataset.elementId;
+    const element = elementId ? findElement(elementId) : null;
+
+    if (element?.type !== 'text') {
+      return;
+    }
+
+    openTextEditor(element);
+  }
+
   function onPointerDown(event) {
     if (!activeCameraId) {
       return;
@@ -409,6 +433,22 @@
     }
   }
 
+  textEditorForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const element = findElement(selectedElementId);
+    if (!element || element.type !== 'text') {
+      textEditorDialog.close();
+      return;
+    }
+
+    element.text = textEditorInput.value;
+    textEditorDialog.close();
+    renderCanvas();
+    showStatus('Text updated.');
+  });
+
+  cancelTextEditButton.addEventListener('click', () => textEditorDialog.close());
+  canvas.addEventListener('dblclick', onCanvasDoubleClick);
   addTextButton.addEventListener('click', () => addElement('text'));
   addRectangleButton.addEventListener('click', () => addElement('rectangle'));
   addLineButton.addEventListener('click', () => addElement('line'));
