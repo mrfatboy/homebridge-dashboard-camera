@@ -17,16 +17,17 @@
   <section class="editor-workspace" aria-label="Dashboard template workspace">
     <div class="workspace-toolbar">
       <span class="workspace-title">Template canvas</span>
+      <span id="active-camera-label" class="active-camera-label">No camera selected</span>
       <span class="canvas-dimensions">1920 × 1080 · 16:9</span>
     </div>
     <div class="canvas-stage">
       <svg id="template-canvas" viewBox="0 0 1920 1080" role="img"
-        aria-label="Empty 1920 by 1080 dashboard template canvas"
+        aria-label="Dashboard template canvas"
         xmlns="http://www.w3.org/2000/svg">
         <rect width="1920" height="1080" class="canvas-background"></rect>
         <rect x="48" y="48" width="1824" height="984" rx="28" class="canvas-placeholder"></rect>
-        <text x="960" y="500" text-anchor="middle" class="canvas-placeholder-title">Your dashboard canvas</text>
-        <text x="960" y="565" text-anchor="middle" class="canvas-placeholder-subtitle">The visual editor tools will be added in the next steps.</text>
+        <text id="canvas-title" x="960" y="500" text-anchor="middle" class="canvas-placeholder-title">Your dashboard canvas</text>
+        <text id="canvas-subtitle" x="960" y="565" text-anchor="middle" class="canvas-placeholder-subtitle">Select a camera to prepare its template workspace.</text>
       </svg>
     </div>
     <p id="editor-status" class="editor-status" role="status">Loading configured cameras…</p>
