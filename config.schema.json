@@ -1,6 +1,7 @@
 {
   "pluginAlias": "DashboardCamera",
   "pluginType": "platform",
+  "customUi": true,
   "singular": "Camera",
   "plural": "Cameras",
   "headerDisplay": "Homebridge Dashboard Camera",
