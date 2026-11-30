@@ -33,9 +33,18 @@
   const layersList = document.getElementById('layers-list');
   const saveTemplateButton = document.getElementById('save-template');
   const loadTemplateButton = document.getElementById('load-template');
+  const variablesList = document.getElementById('variables-list');
+  const addVariableButton = document.getElementById('add-variable');
+  const variableEditorDialog = document.getElementById('variable-editor-dialog');
+  const variableEditorForm = document.getElementById('variable-editor-form');
+  const variableNameInput = document.getElementById('variable-name');
+  const variableTypeSelect = document.getElementById('variable-type');
+  const variableValueInput = document.getElementById('variable-value');
+  const cancelVariableEditButton = document.getElementById('cancel-variable-edit');
 
   const templates = new Map();
   const loadedCameraIds = new Set();
+  const cameraVariables = new Map();
   let activeCameraId = '';
   let pluginConfigBlocks = [];
   let selectedElementId = null;
@@ -699,6 +708,216 @@
   }
 
 
+  function renderVariables() {
+    variablesList.replaceChildren();
+    const variables = cameraVariables.get(activeCameraId);
+    if (!activeCameraId || !variables) {
+      const empty = document.createElement('p');
+      empty.className = 'variables-empty';
+      empty.textContent = 'Select a camera to load its variables.';
+      variablesList.appendChild(empty);
+      return;
+    }
+
+    const names = Object.keys(variables).sort((a, b) => a.localeCompare(b));
+    if (names.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'variables-empty';
+      empty.textContent = 'No variables yet. Add a variable to use placeholders in your dashboard text.';
+      variablesList.appendChild(empty);
+      return;
+    }
+
+    for (const originalName of names) {
+      const value = variables[originalName];
+      const row = document.createElement('div');
+      row.className = 'variable-row';
+
+      const nameInput = document.createElement('input');
+      nameInput.className = 'form-control variable-name-control';
+      nameInput.type = 'text';
+      nameInput.maxLength = 64;
+      nameInput.value = originalName;
+      nameInput.setAttribute('aria-label', `Name for ${originalName}`);
+
+      const typeSelect = document.createElement('select');
+      typeSelect.className = 'form-control variable-type-control';
+      typeSelect.setAttribute('aria-label', `Type for ${originalName}`);
+      for (const type of ['string', 'number', 'boolean']) {
+        const option = new Option(type[0].toUpperCase() + type.slice(1), type);
+        typeSelect.add(option);
+      }
+      typeSelect.value = typeof value;
+
+      const valueInput = document.createElement('input');
+      valueInput.className = 'form-control variable-value-control';
+      valueInput.type = 'text';
+      valueInput.maxLength = 4096;
+      valueInput.value = String(value);
+      valueInput.setAttribute('aria-label', `Value for ${originalName}`);
+
+      const saveButton = document.createElement('button');
+      saveButton.className = 'btn btn-secondary';
+      saveButton.type = 'button';
+      saveButton.textContent = 'Save';
+
+      const deleteButton = document.createElement('button');
+      deleteButton.className = 'btn btn-secondary';
+      deleteButton.type = 'button';
+      deleteButton.textContent = 'Delete';
+
+      typeSelect.addEventListener('change', () => {
+        valueInput.value = typeSelect.value === 'boolean'
+          ? 'false'
+          : typeSelect.value === 'number' ? '0' : '';
+      });
+
+      saveButton.addEventListener('click', async () => {
+        const nextName = nameInput.value.trim();
+        if (!/^[a-zA-Z_][a-zA-Z0-9_.-]{0,63}$/.test(nextName)
+          || ['__proto__', 'constructor', 'prototype'].includes(nextName)) {
+          showStatus('Variable names must start with a letter or underscore and contain only letters, numbers, dots, underscores, or hyphens.');
+          nameInput.focus();
+          return;
+        }
+        if (nextName !== originalName && Object.hasOwn(variables, nextName)) {
+          showStatus(`Variable "${nextName}" already exists.`);
+          nameInput.focus();
+          return;
+        }
+
+        let nextValue;
+        if (typeSelect.value === 'number') {
+          nextValue = Number(valueInput.value);
+          if (!valueInput.value.trim() || !Number.isFinite(nextValue)) {
+            showStatus('Enter a valid finite number.');
+            valueInput.focus();
+            return;
+          }
+        } else if (typeSelect.value === 'boolean') {
+          if (!['true', 'false'].includes(valueInput.value.trim().toLowerCase())) {
+            showStatus('Boolean values must be true or false.');
+            valueInput.focus();
+            return;
+          }
+          nextValue = valueInput.value.trim().toLowerCase() === 'true';
+        } else {
+          nextValue = valueInput.value;
+        }
+
+        const nextVariables = {};
+        for (const [name, existingValue] of Object.entries(variables)) {
+          if (name !== originalName) nextVariables[name] = existingValue;
+        }
+        nextVariables[nextName] = nextValue;
+        saveButton.disabled = true;
+        try {
+          const response = await window.homebridge.request('/save-variables', {
+            cameraId: activeCameraId,
+            variables: nextVariables,
+          });
+          cameraVariables.set(activeCameraId, response.variables || nextVariables);
+          renderVariables();
+          showStatus(`Saved variable "${nextName}" for ${activeCameraId}.`);
+        } catch (error) {
+          showStatus(`Could not save variable: ${error.message || 'Unknown error'}`);
+          saveButton.disabled = false;
+        }
+      });
+
+      deleteButton.addEventListener('click', async () => {
+        if (!window.confirm(`Delete variable "${originalName}" from ${activeCameraId}?`)) return;
+        const nextVariables = { ...variables };
+        delete nextVariables[originalName];
+        deleteButton.disabled = true;
+        try {
+          await window.homebridge.request('/save-variables', {
+            cameraId: activeCameraId,
+            variables: nextVariables,
+          });
+          cameraVariables.set(activeCameraId, nextVariables);
+          renderVariables();
+          showStatus(`Deleted variable "${originalName}" from ${activeCameraId}.`);
+        } catch (error) {
+          showStatus(`Could not delete variable: ${error.message || 'Unknown error'}`);
+          deleteButton.disabled = false;
+        }
+      });
+
+      row.append(nameInput, typeSelect, valueInput, saveButton, deleteButton);
+      variablesList.appendChild(row);
+    }
+  }
+
+  async function loadVariables(cameraId) {
+    if (!cameraId || !window.homebridge || typeof window.homebridge.request !== 'function') {
+      cameraVariables.delete(cameraId);
+      renderVariables();
+      return;
+    }
+
+    addVariableButton.disabled = true;
+    try {
+      const response = await window.homebridge.request('/load-variables', { cameraId });
+      if (activeCameraId !== cameraId) return;
+      cameraVariables.set(cameraId, response.variables || {});
+      renderVariables();
+    } catch (error) {
+      if (activeCameraId === cameraId) {
+        variablesList.replaceChildren();
+        const message = document.createElement('p');
+        message.className = 'variables-empty';
+        message.textContent = `Could not load variables: ${error.message || 'Unknown error'}`;
+        variablesList.appendChild(message);
+      }
+    } finally {
+      if (activeCameraId === cameraId) addVariableButton.disabled = false;
+    }
+  }
+
+  function openVariableEditor() {
+    variableEditorForm.reset();
+    variableTypeSelect.value = 'string';
+    variableValueInput.value = '';
+    variableEditorDialog.showModal();
+    variableNameInput.focus();
+  }
+
+  async function addVariable(name, type, rawValue) {
+    const variableName = name.trim();
+    if (!/^[a-zA-Z_][a-zA-Z0-9_.-]{0,63}$/.test(variableName)
+      || ['__proto__', 'constructor', 'prototype'].includes(variableName)) {
+      throw new Error('Variable names must start with a letter or underscore and contain only letters, numbers, dots, underscores, or hyphens.');
+    }
+
+    const variables = cameraVariables.get(activeCameraId) || {};
+    if (Object.hasOwn(variables, variableName)) {
+      throw new Error(`Variable "${variableName}" already exists.`);
+    }
+
+    let value;
+    if (type === 'number') {
+      value = Number(rawValue);
+      if (!rawValue.trim() || !Number.isFinite(value)) throw new Error('Enter a valid finite number.');
+    } else if (type === 'boolean') {
+      if (!['true', 'false'].includes(rawValue.trim().toLowerCase())) {
+        throw new Error('Boolean values must be true or false.');
+      }
+      value = rawValue.trim().toLowerCase() === 'true';
+    } else {
+      value = rawValue;
+    }
+
+    const nextVariables = { ...variables, [variableName]: value };
+    const response = await window.homebridge.request('/save-variables', {
+      cameraId: activeCameraId,
+      variables: nextVariables,
+    });
+    cameraVariables.set(activeCameraId, response.variables || nextVariables);
+    renderVariables();
+    showStatus(`Added variable "${variableName}" to ${activeCameraId}.`);
+  }
+
   async function loadTemplate(cameraId = activeCameraId, force = false) {
     if (!force && loadedCameraIds.has(cameraId)) {
       return;
@@ -776,6 +995,9 @@
       addLineButton.disabled = true;
       saveTemplateButton.disabled = true;
       loadTemplateButton.disabled = true;
+      addVariableButton.disabled = true;
+      cameraVariables.delete('');
+      renderVariables();
       renderCanvas();
       showStatus('No camera is selected.');
       return;
@@ -789,6 +1011,9 @@
     }
 
     activeCameraLabel.textContent = cameraId;
+    addVariableButton.disabled = false;
+    renderVariables();
+    loadVariables(cameraId);
     addTextButton.disabled = false;
     addRectangleButton.disabled = false;
     addLineButton.disabled = false;
@@ -825,6 +1050,27 @@
   }
 
   cameraSelect.addEventListener('change', () => selectCamera(cameraSelect.value));
+
+  addVariableButton.addEventListener('click', openVariableEditor);
+  cancelVariableEditButton.addEventListener('click', () => variableEditorDialog.close());
+  variableTypeSelect.addEventListener('change', () => {
+    variableValueInput.value = variableTypeSelect.value === 'boolean'
+      ? 'false'
+      : variableTypeSelect.value === 'number' ? '0' : '';
+  });
+  variableEditorForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const submitButton = variableEditorForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    try {
+      await addVariable(variableNameInput.value, variableTypeSelect.value, variableValueInput.value);
+      variableEditorDialog.close();
+    } catch (error) {
+      showStatus(`Could not add variable: ${error.message || 'Unknown error'}`);
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
 
   generateApiTokenButton.addEventListener('click', () => {
     const bytes = new Uint8Array(32);
