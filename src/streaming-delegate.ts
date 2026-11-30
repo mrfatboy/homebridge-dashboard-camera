@@ -20,6 +20,7 @@ import { mkdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { createSocket } from 'node:dgram';
 import { Buffer } from 'node:buffer';
+import { performance } from 'node:perf_hooks';
 import pathToFfmpeg from 'ffmpeg-for-homebridge';
 
 import { renderTemplateSnapshot } from './template-renderer.js';
@@ -120,7 +121,9 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
       return;
     }
 
-    void this.startStreamInternal(request, callback);
+    const startupStartedAt = performance.now();
+    this.log.debug(`Stream startup [${request.sessionID}]: request received.`);
+    void this.startStreamInternal(request, callback, startupStartedAt);
   }
 
   private async getStorageSignature(): Promise<string> {
@@ -147,8 +150,10 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
     sessionId: string,
     active: ActiveSession,
     fps: number,
+    startupStartedAt: number,
   ): void {
     const currentSession = (): boolean => this.activeSessions.get(sessionId) === active;
+    let firstFrameLogged = false;
 
     const sendFrame = (): void => {
       if (!currentSession() || active.waitingForDrain || !active.process.stdin || active.process.stdin.destroyed) {
@@ -156,6 +161,10 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
       }
       if (!active.process.stdin.write(active.currentFrame)) {
         active.waitingForDrain = true;
+      }
+      if (!firstFrameLogged) {
+        firstFrameLogged = true;
+        this.log.debug(`Stream startup [${sessionId}]: first JPEG frame queued to FFmpeg after ${(performance.now() - startupStartedAt).toFixed(1)} ms.`);
       }
     };
 
@@ -205,6 +214,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
   private async startStreamInternal(
     request: StartStreamRequest,
     callback: StreamRequestCallback,
+    startupStartedAt: number,
   ): Promise<void> {
     const session = this.pendingSessions.get(request.sessionID);
     if (!session) {
@@ -225,7 +235,9 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         loadDashboardTemplate(this.templateFile, this.cameraId),
         this.variableStore.get(this.cameraId),
       ]);
+      this.log.debug(`Stream startup [${request.sessionID}]: template and variables loaded after ${(performance.now() - startupStartedAt).toFixed(1)} ms.`);
       const image = await renderTemplateSnapshot(template, video.width, video.height, variables);
+      this.log.debug(`Stream startup [${request.sessionID}]: initial JPEG rendered after ${(performance.now() - startupStartedAt).toFixed(1)} ms.`);
       if (this.pendingSessions.get(request.sessionID) !== session) {
         return;
       }
@@ -276,8 +288,9 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
       };
 
       child.once('spawn', () => {
+        this.log.debug(`Stream startup [${request.sessionID}]: FFmpeg spawned after ${(performance.now() - startupStartedAt).toFixed(1)} ms.`);
         complete();
-        this.startSessionFrameDelivery(request.sessionID, active, video.fps);
+        this.startSessionFrameDelivery(request.sessionID, active, video.fps, startupStartedAt);
       });
       child.stderr?.on('data', data => {
         this.log.debug('FFmpeg:', String(data).trim());
