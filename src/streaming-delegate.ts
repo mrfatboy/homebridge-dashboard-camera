@@ -251,6 +251,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         '-f', 'image2pipe',
         '-vcodec', 'mjpeg',
         '-framerate', String(video.fps),
+        '-analyzeduration', '100000',
         '-i', 'pipe:0',
         '-an', '-sn', '-dn',
         '-c:v', 'libx264',
