@@ -748,7 +748,7 @@
     if (!Array.isArray(icons) || icons.length === 0) throw new Error('The bundled icon collection is empty.');
     iconDefinitions = icons.filter(icon => typeof icon.name === 'string'
       && typeof icon.label === 'string' && typeof icon.category === 'string'
-      && typeof icon.body === 'string' && /<(path|circle|line|polyline|polygon|rect|ellipse)\\b/.test(icon.body));
+      && typeof icon.body === 'string' && ['<path', '<circle', '<line', '<polyline', '<polygon', '<rect', '<ellipse'].some(tag => icon.body.includes(tag)));
     const categories = [...new Set(iconDefinitions.map(icon => icon.category))].sort();
     for (const category of categories) iconCategorySelect.add(new Option(category, category));
     renderIconGallery();
