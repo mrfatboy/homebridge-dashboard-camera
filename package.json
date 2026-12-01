@@ -35,7 +35,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "test": "npm run build && node --test"
   },
   "dependencies": {
     "ffmpeg-for-homebridge": "^2.2.2",
