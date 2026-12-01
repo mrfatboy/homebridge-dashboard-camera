@@ -352,24 +352,36 @@
           : element.text;
     } else if (element.type === 'weather') {
       node = createElement('g', { 'pointer-events': 'all' });
+      const weatherWidth = Math.max(300, Number(element.width) || 520);
+      const weatherHeight = Math.max(180, Number(element.height) || 260);
+      const temperatureSize = Math.min(76, weatherHeight * 0.31);
+      const conditionSize = Math.min(40.5, weatherHeight * 0.18);
+      const forecastSize = Math.min(60, weatherHeight * 0.27, weatherWidth * 0.105);
       const rect = createElement('rect', { x: element.x, y: element.y, width: element.width, height: element.height, rx: 24, fill: element.background });
-      const heading = createElement('text', { x: element.x + 24, y: element.y + 76, fill: element.color, 'font-family': element.fontFamily, 'font-size': 68, 'font-weight': 'bold' });
+      const sun = createElement('g', { transform: `translate(${element.x + weatherWidth - 118} ${element.y + 48})`, fill: 'none', stroke: element.color, 'stroke-width': 5, 'stroke-linecap': 'round' });
+      sun.append(
+        createElement('circle', { cx: 34, cy: 34, r: 15 }),
+        createElement('path', { d: 'M34 2 V10 M34 58 V66 M2 34 H10 M58 34 H66 M11 11 L17 17 M51 51 L57 57 M57 11 L51 17 M17 51 L11 57' }),
+      );
+      const heading = createElement('text', { x: element.x + 24, y: element.y + 76, fill: element.color, 'font-family': element.fontFamily, 'font-size': temperatureSize, 'font-weight': 'bold' });
       heading.textContent = element.unit === 'fahrenheit' ? '72°F' : '22°C';
-      const condition = createElement('text', { x: element.x + 24, y: element.y + 120, fill: element.color, 'font-family': element.fontFamily, 'font-size': 39 });
+      const condition = createElement('text', { x: element.x + 24, y: element.y + 112, fill: element.color, 'font-family': element.fontFamily, 'font-size': conditionSize, 'font-weight': 'bold' });
       condition.textContent = 'Sunny';
-      const forecastHighLabel = createElement('text', { x: element.x + 24, y: element.y + element.height - 70, fill: element.color, 'font-family': element.fontFamily, 'font-size': 60 });
+      const forecastHighLabel = createElement('text', { x: element.x + 24, y: element.y + weatherHeight - 70, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize });
       forecastHighLabel.textContent = 'High';
-      const forecastHighValue = createElement('text', { x: element.x + 260, y: element.y + element.height - 70, fill: element.color, 'font-family': element.fontFamily, 'font-size': 60, 'text-anchor': 'end' });
+      const forecastHighValue = createElement('text', { x: element.x + 260, y: element.y + weatherHeight - 70, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize, 'text-anchor': 'end' });
       forecastHighValue.textContent = element.unit === 'fahrenheit' ? '76' : '24';
-      const forecastHighSuffix = createElement('text', { x: element.x + 270, y: element.y + element.height - 70, fill: element.color, 'font-family': element.fontFamily, 'font-size': 60 });
+      const forecastHighSuffix = createElement('text', { x: element.x + 270, y: element.y + weatherHeight - 70, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize });
       forecastHighSuffix.textContent = element.unit === 'fahrenheit' ? '°F' : '°C';
-      const forecastLowLabel = createElement('text', { x: element.x + 24, y: element.y + element.height - 20, fill: element.color, 'font-family': element.fontFamily, 'font-size': 60 });
+      const forecastLowLabel = createElement('text', { x: element.x + 24, y: element.y + weatherHeight - 20, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize });
       forecastLowLabel.textContent = 'Low';
-      const forecastLowValue = createElement('text', { x: element.x + 260, y: element.y + element.height - 20, fill: element.color, 'font-family': element.fontFamily, 'font-size': 60, 'text-anchor': 'end' });
+      const forecastLowValue = createElement('text', { x: element.x + 260, y: element.y + weatherHeight - 20, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize, 'text-anchor': 'end' });
       forecastLowValue.textContent = element.unit === 'fahrenheit' ? '54' : '12';
-      const forecastLowSuffix = createElement('text', { x: element.x + 270, y: element.y + element.height - 20, fill: element.color, 'font-family': element.fontFamily, 'font-size': 60 });
+      const forecastLowSuffix = createElement('text', { x: element.x + 270, y: element.y + weatherHeight - 20, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize });
       forecastLowSuffix.textContent = element.unit === 'fahrenheit' ? '°F' : '°C';
-      node.append(rect, heading, condition, forecastHighLabel, forecastHighValue, forecastHighSuffix, forecastLowLabel, forecastLowValue, forecastLowSuffix);
+      const updated = createElement('text', { x: element.x + weatherWidth - 145, y: element.y + weatherHeight - 14, fill: element.color, 'font-family': element.fontFamily, 'font-size': 18 });
+      updated.textContent = 'Updated 12:00 PM';
+      node.append(rect, sun, heading, condition, forecastHighLabel, forecastHighValue, forecastHighSuffix, forecastLowLabel, forecastLowValue, forecastLowSuffix, updated);
     } else if (element.type === 'icon') {
       const definition = iconDefinitions.find(icon => icon.name === element.name);
       node = createElement('g', {
