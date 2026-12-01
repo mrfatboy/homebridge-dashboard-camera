@@ -512,6 +512,47 @@
       }
     });
     canvas.appendChild(deleteButton);
+
+    const copyButton = createElement('g', {
+      class: 'canvas-copy-button',
+      'data-role': 'copy',
+      role: 'button',
+      tabindex: 0,
+      'aria-label': `Duplicate ${getLayerLabel(element)}`,
+    });
+    const copyX = bounds.x + bounds.width - 26;
+    const copyY = bounds.y - 8;
+    const copyBackground = createElement('rect', {
+      x: copyX,
+      y: copyY,
+      width: 34,
+      height: 34,
+      rx: 5,
+      class: 'canvas-copy-button-bg',
+    });
+    const copyIcon = createElement('path', {
+      d: `M ${copyX + 14} ${copyY + 11} H ${copyX + 22} V ${copyY + 21} H ${copyX + 14} Z
+        M ${copyX + 11} ${copyY + 14} H ${copyX + 9} V ${copyY + 24} H ${copyX + 17} V ${copyY + 21}`,
+      class: 'canvas-copy-icon',
+    });
+    copyButton.append(copyBackground, copyIcon);
+    copyButton.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    copyButton.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      duplicateElement(element);
+    });
+    copyButton.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        event.stopPropagation();
+        duplicateElement(element);
+      }
+    });
+    canvas.appendChild(copyButton);
   }
 
   function renderCanvas() {
@@ -656,31 +697,6 @@
         showStatus(`${getLayerLabel(element)} moved forward.`);
       });
 
-      const copyButton = document.createElement('button');
-      copyButton.type = 'button';
-      copyButton.className = 'layer-action layer-copy-action';
-      copyButton.setAttribute('aria-label', `Copy ${getLayerLabel(element)}`);
-      copyButton.title = `Copy ${getLayerLabel(element)}`;
-      const copyIcon = createElement('svg', {
-        viewBox: '0 0 24 24',
-        width: 16,
-        height: 16,
-        fill: 'none',
-        stroke: 'currentColor',
-        'stroke-width': 1.8,
-        'stroke-linecap': 'round',
-        'stroke-linejoin': 'round',
-        'aria-hidden': 'true',
-        focusable: 'false',
-      });
-      copyIcon.append(
-        createElement('rect', { x: 8, y: 8, width: 14, height: 14, rx: 2 }),
-        createElement('path', { d: 'M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3' }),
-      );
-      copyIcon.classList.add('layer-copy-icon');
-      copyButton.appendChild(copyIcon);
-      copyButton.addEventListener('click', () => duplicateElement(element));
-
       const downButton = document.createElement('button');
       downButton.type = 'button';
       downButton.className = 'layer-action';
@@ -695,7 +711,7 @@
         showStatus(`${getLayerLabel(element)} moved backward.`);
       });
 
-      row.append(selectButton, visibilityButton, copyButton, upButton, downButton);
+      row.append(selectButton, visibilityButton, upButton, downButton);
       layersList.appendChild(row);
     });
   }
