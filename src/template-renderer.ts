@@ -270,7 +270,8 @@ function renderWeather(element: WeatherElement, weather: WeatherSnapshot | undef
   return rect + icon
     + text(temperature, x + 24, y + 76, Math.min(76, height * 0.31), 'bold')
     + text(weather.description, x + 24, y + 112, Math.min(40.5, height * 0.18), 'bold')
-    + text(`Today  High ${high}   Low ${low}`, x + 24, y + height - 38, Math.min(30, height * 0.135, width * 0.0525))
+    + text(`High ${high}`, x + 24, y + height - 66, Math.min(30, height * 0.135, width * 0.0525))
+    + text(`Low ${low}`, x + 24, y + height - 30, Math.min(30, height * 0.135, width * 0.0525))
     + text(updated, x + width - 145, y + height - 14, 18);
 }
 
