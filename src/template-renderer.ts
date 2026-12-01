@@ -10,6 +10,7 @@ import type {
   DashboardTemplate,
   CircleElement,
   ClockElement,
+  DateElement,
   IconElement,
   LineElement,
   RectangleElement,
@@ -226,6 +227,17 @@ function formatClockTime(now: Date, format: ClockElement['format']): string {
   });
 }
 
+function formatDashboardDate(now: Date, format: DateElement['format']): string {
+  const options: Intl.DateTimeFormatOptions = format === 'long'
+    ? { month: 'long', day: 'numeric', year: 'numeric' }
+    : format === 'short'
+      ? { month: 'short', day: 'numeric', year: 'numeric' }
+      : format === 'numeric'
+        ? { month: '2-digit', day: '2-digit', year: 'numeric' }
+        : { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' };
+  return now.toLocaleDateString('en-US', options);
+}
+
 function renderElement(element: DashboardElement, variables: DashboardVariables, now: Date): string {
   switch (element.type) {
     case 'text':
@@ -240,6 +252,8 @@ function renderElement(element: DashboardElement, variables: DashboardVariables,
       return renderCircle(element);
     case 'clock':
       return renderText({ ...element, type: 'text', text: formatClockTime(now, element.format) }, variables);
+    case 'date':
+      return renderText({ ...element, type: 'text', text: formatDashboardDate(now, element.format) }, variables);
   }
 }
 
