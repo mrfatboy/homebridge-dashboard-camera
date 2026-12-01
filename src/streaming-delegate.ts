@@ -24,7 +24,8 @@ import pathToFfmpeg from 'ffmpeg-for-homebridge';
 
 import { renderTemplateSnapshot } from './template-renderer.js';
 import { loadDashboardTemplate } from './template-storage.js';
-import { DashboardVariableStore } from './variable-engine.js';\nimport { getWeatherSnapshot } from './weather-service.js';
+import { DashboardVariableStore } from './variable-engine.js';
+import { getWeatherSnapshot } from './weather-service.js';
 
 interface PendingSession {
   address: string;
