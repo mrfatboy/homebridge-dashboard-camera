@@ -570,20 +570,22 @@
     const duplicate = JSON.parse(JSON.stringify(element));
     duplicate.id = createId();
 
+    const bounds = elementBounds(duplicate);
+    const offsetX = bounds.x + bounds.width + 24 <= WIDTH
+      ? 24
+      : bounds.x - 24 >= 0 ? -24 : 0;
+    const offsetY = bounds.y + bounds.height + 24 <= HEIGHT
+      ? 24
+      : bounds.y - 24 >= 0 ? -24 : 0;
+
     if (duplicate.type === 'line') {
-      const minX = Math.min(duplicate.x1, duplicate.x2);
-      const maxX = Math.max(duplicate.x1, duplicate.x2);
-      const minY = Math.min(duplicate.y1, duplicate.y2);
-      const maxY = Math.max(duplicate.y1, duplicate.y2);
-      const offsetX = maxX + 24 <= WIDTH ? 24 : minX - 24 >= 0 ? -24 : 0;
-      const offsetY = maxY + 24 <= HEIGHT ? 24 : minY - 24 >= 0 ? -24 : 0;
       duplicate.x1 += offsetX;
       duplicate.x2 += offsetX;
       duplicate.y1 += offsetY;
       duplicate.y2 += offsetY;
     } else {
-      duplicate.x = Math.min(WIDTH, duplicate.x + 24);
-      duplicate.y = Math.min(HEIGHT, duplicate.y + 24);
+      duplicate.x += offsetX;
+      duplicate.y += offsetY;
     }
 
     template.elements.push(duplicate);
@@ -675,6 +677,7 @@
         createElement('rect', { x: 8, y: 8, width: 14, height: 14, rx: 2 }),
         createElement('path', { d: 'M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3' }),
       );
+      copyIcon.classList.add('layer-copy-icon');
       copyButton.appendChild(copyIcon);
       copyButton.addEventListener('click', () => duplicateElement(element));
 
