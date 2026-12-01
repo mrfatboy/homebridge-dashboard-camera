@@ -104,6 +104,18 @@ function validateElement(value: unknown): DashboardElement {
       color: value.color, align: value.align, visible: value.visible !== false };
   }
 
+  if (value.type === 'weather'
+    && isFiniteNumber(value.x) && isFiniteNumber(value.y)
+    && isFiniteNumber(value.width) && value.width >= 180 && value.width <= 1920
+    && isFiniteNumber(value.height) && value.height >= 130 && value.height <= 1080
+    && (value.unit === 'fahrenheit' || value.unit === 'celsius')
+    && isColor(value.color) && isColor(value.background)
+    && typeof value.fontFamily === 'string' && value.fontFamily.length >= 1 && value.fontFamily.length <= 100) {
+    return { id: value.id, type: 'weather', x: value.x, y: value.y, width: value.width,
+      height: value.height, unit: value.unit, color: value.color, background: value.background,
+      fontFamily: value.fontFamily, visible: value.visible !== false };
+  }
+
   if (value.type === 'date'
     && isFiniteNumber(value.x) && isFiniteNumber(value.y)
     && ['long', 'short', 'numeric', 'weekday'].includes(String(value.format))
