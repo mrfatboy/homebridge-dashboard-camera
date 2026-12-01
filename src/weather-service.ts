@@ -87,7 +87,7 @@ async function requestWeather(location: WeatherLocation, previous?: WeatherSnaps
     const weatherCode = data.current?.weather_code;
     const highC = data.daily?.temperature_2m_max?.[0];
     const lowC = data.daily?.temperature_2m_min?.[0];
-    if (![temperatureC, weatherCode, highC, lowC].every(Number.isFinite)) {
+    if (typeof temperatureC !== 'number' || !Number.isFinite(temperatureC)\n      || typeof weatherCode !== 'number' || !Number.isFinite(weatherCode)\n      || typeof highC !== 'number' || !Number.isFinite(highC)\n      || typeof lowC !== 'number' || !Number.isFinite(lowC)) {
       throw new Error('Weather service returned incomplete forecast data.');
     }
     return {
@@ -130,7 +130,7 @@ export async function getWeatherSnapshot(locationFile: string): Promise<WeatherS
     const succeeded = snapshot.status === 'ready';
     cache.set(key, {
       snapshot,
-      expiresAt: Date.now() + (succeeded ? REFRESH_INTERVAL_MS : FAILURE_RETRY_MS),
+      expiresAt: Date.now() + (succeeded && !snapshot.stale ? REFRESH_INTERVAL_MS : FAILURE_RETRY_MS),
     });
     return snapshot;
   });
