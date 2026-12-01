@@ -498,12 +498,12 @@
 
 
 
-/* Keep the text editor and icon picker centered in the visible viewport. */
+/* Dialogs are positioned explicitly within the visible plugin viewport. */
 .text-editor-dialog,
 .icon-picker-dialog {
   position: fixed;
-  inset: 0;
-  margin: auto;
+  inset: auto;
+  margin: 0;
   box-sizing: border-box;
   overflow: auto;
 }
