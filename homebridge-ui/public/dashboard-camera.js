@@ -23,6 +23,7 @@
   const canvas = document.getElementById('template-canvas');
   const addTextButton = document.getElementById('add-text');
   const addRectangleButton = document.getElementById('add-rectangle');
+  const addCircleButton = document.getElementById('add-circle');
   const addLineButton = document.getElementById('add-line');
   const addIconButton = document.getElementById('add-icon');
   const iconPickerDialog = document.getElementById('icon-picker-dialog');
@@ -281,6 +282,10 @@
       return { x: element.x, y: element.y, width: element.size, height: element.size };
     }
 
+    if (element.type === 'circle') {
+      return { x: element.x - element.radius, y: element.y - element.radius, width: element.radius * 2, height: element.radius * 2 };
+    }
+
     if (element.type === 'rectangle') {
       return {
         x: element.x,
@@ -341,6 +346,16 @@
         'pointer-events': 'all',
       });
       if (definition) node.innerHTML = definition.body;
+    } else if (element.type === 'circle') {
+      node = createElement('circle', {
+        cx: element.x,
+        cy: element.y,
+        r: element.radius,
+        fill: element.fill,
+        stroke: element.stroke,
+        'stroke-width': element.strokeWidth,
+        'pointer-events': 'all',
+      });
     } else if (element.type === 'rectangle') {
       node = createElement('rect', {
         x: element.x,
@@ -443,6 +458,7 @@
       const icon = iconDefinitions.find(item => item.name === element.name);
       return `Icon: ${icon?.label || element.name}`;
     }
+    if (element.type === 'circle') return 'Circle';
     return element.type === 'rectangle' ? 'Rectangle' : 'Line';
   }
 
@@ -543,6 +559,13 @@
           { key: 'color', label: 'Text color', type: 'color' },
           { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'] },
         ]
+      : element.type === 'circle'
+        ? [
+            { key: 'radius', label: 'Radius', type: 'number', min: 1, max: 960 },
+            { key: 'fill', label: 'Fill color', type: 'color' },
+            { key: 'stroke', label: 'Border color', type: 'color' },
+            { key: 'strokeWidth', label: 'Border width', type: 'number', min: 0, max: 30 },
+          ]
       : element.type === 'rectangle'
         ? [
             { key: 'fill', label: 'Fill color', type: 'color' },
@@ -659,6 +682,17 @@
         size: 96,
         color: '#ffffff',
         strokeWidth: 2,
+      };
+    } else if (type === 'circle') {
+      element = {
+        id: createId(),
+        type: 'circle',
+        x: 360,
+        y: 360,
+        radius: 90,
+        fill: '#26364a',
+        stroke: '#9fc5e8',
+        strokeWidth: 3,
       };
     } else if (type === 'rectangle') {
       element = {
@@ -878,6 +912,8 @@
         element.x = Math.max(0, Math.min(WIDTH, original.x + dx));
         element.y = Math.max(0, Math.min(HEIGHT, original.y + dy));
       }
+    } else if (element.type === 'circle') {
+      element.radius = Math.max(1, Math.min(960, original.radius + Math.max(dx, dy)));
     } else if (element.type === 'rectangle') {
       element.width = Math.max(20, Math.min(WIDTH - element.x, original.width + dx));
       element.height = Math.max(20, Math.min(HEIGHT - element.y, original.height + dy));
@@ -1178,6 +1214,7 @@
       addTextButton.disabled = true;
       addIconButton.disabled = true;
       addRectangleButton.disabled = true;
+      addCircleButton.disabled = true;
       addLineButton.disabled = true;
       addVariableButton.disabled = true;
       cameraVariables.delete('');
@@ -1201,6 +1238,7 @@
     addTextButton.disabled = true;
     addIconButton.disabled = true;
     addRectangleButton.disabled = true;
+    addCircleButton.disabled = true;
     addLineButton.disabled = true;
     renderCanvas();
     showStatus(`Selected ${cameraId}. Loading its saved template.`);
@@ -1209,6 +1247,7 @@
       addTextButton.disabled = !loaded;
       addIconButton.disabled = !loaded || iconDefinitions.length === 0;
       addRectangleButton.disabled = !loaded;
+      addCircleButton.disabled = !loaded;
       addLineButton.disabled = !loaded;
     });
   }
@@ -1386,6 +1425,7 @@
     iconPickerTargetId = null;
   });
   addRectangleButton.addEventListener('click', () => addElement('rectangle'));
+  addCircleButton.addEventListener('click', () => addElement('circle'));
   addLineButton.addEventListener('click', () => addElement('line'));
   window.addEventListener('pagehide', flushPendingTemplateSaves);
   document.addEventListener('visibilitychange', () => {
