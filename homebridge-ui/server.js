@@ -115,7 +115,17 @@ const { randomUUID } = require('node:crypto');
           format: item.format, fontFamily: item.fontFamily,
           fontSize: boundedNumber(item.fontSize, 12, 240, 'clock.fontSize'), fontWeight: item.fontWeight,
           color: validColor(item.color, 'clock.color'), align: item.align, visible });
-      } else if (item.type === 'circle') {
+      } else if (item.type === 'date') {
+        if (!['long', 'short', 'numeric', 'weekday'].includes(item.format)
+          || typeof item.fontFamily !== 'string' || item.fontFamily.length < 1 || item.fontFamily.length > 100
+          || !['normal', 'bold'].includes(item.fontWeight)
+          || !['start', 'middle', 'end'].includes(item.align)) invalid('The template contains invalid date element properties.');
+        template.elements.push({ id: item.id, type: 'date',
+          x: boundedNumber(item.x, 0, 1920, 'date.x'), y: boundedNumber(item.y, 0, 1080, 'date.y'),
+          format: item.format, fontFamily: item.fontFamily,
+          fontSize: boundedNumber(item.fontSize, 12, 240, 'date.fontSize'), fontWeight: item.fontWeight,
+          color: validColor(item.color, 'date.color'), align: item.align, visible });
+      } else if (item.type === 'circle')
         template.elements.push({
           id: item.id,
           type: 'circle',
