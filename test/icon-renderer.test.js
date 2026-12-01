@@ -140,3 +140,70 @@ test('saved dashboard templates reject unknown icon names', async () => {
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('dashboard SVG renderer draws a circle with configured fill and outline', () => {
+  const svg = renderTemplateSvg(createTemplate([{
+    id: 'test-circle',
+    type: 'circle',
+    x: 240,
+    y: 180,
+    radius: 64,
+    fill: '#123456',
+    stroke: '#abcdef',
+    strokeWidth: 4,
+  }]));
+
+  assert.match(svg, /<circle cx="240" cy="180" r="64"/);
+  assert.match(svg, /fill="#123456"/);
+  assert.match(svg, /stroke="#abcdef"/);
+  assert.match(svg, /stroke-width="4"/);
+});
+
+test('dashboard SVG renderer omits hidden circles', () => {
+  const svg = renderTemplateSvg(createTemplate([{
+    id: 'hidden-circle',
+    type: 'circle',
+    x: 100,
+    y: 100,
+    radius: 40,
+    fill: '#123456',
+    stroke: '#abcdef',
+    strokeWidth: 2,
+    visible: false,
+  }]));
+
+  assert.doesNotMatch(svg, /<circle cx="100" cy="100"/);
+});
+
+test('saved dashboard templates preserve circle settings', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'dashboard-camera-circles-'));
+  const storageFile = path.join(directory, 'templates.json');
+  const circle = {
+    id: 'saved-circle',
+    type: 'circle',
+    x: 320,
+    y: 240,
+    radius: 72,
+    fill: '#112233',
+    stroke: '#aabbcc',
+    strokeWidth: 5,
+    visible: true,
+  };
+
+  try {
+    await fs.writeFile(storageFile, JSON.stringify({
+      version: 1,
+      cameras: {
+        TestCamera: {
+          background: '#18212f',
+          elements: [circle],
+        },
+      },
+    }));
+    const template = await loadDashboardTemplate(storageFile, 'TestCamera');
+    assert.deepEqual(template.elements[0], circle);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
