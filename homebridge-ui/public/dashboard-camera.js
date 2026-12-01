@@ -1315,6 +1315,8 @@
       activeCameraLabel.textContent = 'No camera selected';
       addTextButton.disabled = true;
       addClockButton.disabled = true;
+      addDateButton.disabled = true;
+      dateFormatButtons.forEach(button => { button.disabled = true; });
       clockFormatButtons.forEach(button => { button.disabled = true; });
       addIconButton.disabled = true;
       addRectangleButton.disabled = true;
