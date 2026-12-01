@@ -29,6 +29,9 @@
   const addClockButton = document.getElementById('add-clock');
   const clockFormatMenu = document.getElementById('clock-format-menu');
   const clockFormatButtons = [...clockFormatMenu.querySelectorAll('[data-clock-format]')];
+  const addDateButton = document.getElementById('add-date');
+  const dateFormatMenu = document.getElementById('date-format-menu');
+  const dateFormatButtons = [...dateFormatMenu.querySelectorAll('[data-date-format]')];
   const iconPickerDialog = document.getElementById('icon-picker-dialog');
   const iconSearchInput = document.getElementById('icon-search');
   const iconCategorySelect = document.getElementById('icon-category');
@@ -298,8 +301,12 @@
       };
     }
 
-    if (element.type === 'text' || element.type === 'clock') {
-      const displayText = element.type === 'clock' ? (element.format === '12h' ? '12:00:00 PM' : '00:00:00') : element.text;
+    if (element.type === 'text' || element.type === 'clock' || element.type === 'date') {
+      const displayText = element.type === 'clock'
+        ? (element.format === '12h' ? '12:00:00 PM' : '00:00:00')
+        : element.type === 'date'
+          ? (element.format === 'weekday' ? 'Tuesday, December 1, 2026' : element.format === 'numeric' ? '12/01/2026' : element.format === 'short' ? 'Dec 1, 2026' : 'December 1, 2026')
+          : element.text;
       const width = Math.max(element.fontSize * 2, displayText.length * element.fontSize * 0.62);
       const x = element.align === 'middle'
         ? element.x - width / 2
@@ -325,7 +332,7 @@
   function drawElement(element) {
     let node;
 
-    if (element.type === 'text' || element.type === 'clock') {
+    if (element.type === 'text' || element.type === 'clock' || element.type === 'date') {
       node = createElement('text', {
         x: element.x,
         y: element.y,
@@ -336,7 +343,11 @@
         'text-anchor': element.align === 'middle' ? 'middle' : element.align === 'end' ? 'end' : 'start',
         'pointer-events': 'all',
       });
-      node.textContent = element.type === 'clock' ? (element.format === '12h' ? '12:00:00 PM' : '00:00:00') : element.text;
+      node.textContent = element.type === 'clock'
+        ? (element.format === '12h' ? '12:00:00 PM' : '00:00:00')
+        : element.type === 'date'
+          ? (element.format === 'weekday' ? 'Tuesday, December 1, 2026' : element.format === 'numeric' ? '12/01/2026' : element.format === 'short' ? 'Dec 1, 2026' : 'December 1, 2026')
+          : element.text;
     } else if (element.type === 'icon') {
       const definition = iconDefinitions.find(icon => icon.name === element.name);
       node = createElement('g', {
@@ -504,6 +515,7 @@
       return text ? `Text: ${text}` : 'Text';
     }
     if (element.type === 'clock') return `Clock (${element.format === '12h' ? '12 hour' : '24 hour'})`;
+    if (element.type === 'date') return `Date (${element.format})`;
     if (element.type === 'icon') {
       const icon = iconDefinitions.find(item => item.name === element.name);
       return `Icon: ${icon?.label || element.name}`;
@@ -617,6 +629,14 @@
             { key: 'color', label: 'Text color', type: 'color' },
             { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'] },
           ]
+      : element.type === 'date'
+        ? [
+            { key: 'format', label: 'Date format', type: 'select', options: ['long', 'short', 'numeric', 'weekday'] },
+            { key: 'fontSize', label: 'Font size', type: 'number', min: 12, max: 240 },
+            { key: 'fontWeight', label: 'Font weight', type: 'select', options: ['normal', 'bold'] },
+            { key: 'color', label: 'Text color', type: 'color' },
+            { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'] },
+          ]
       : element.type === 'circle'
         ? [
             { key: 'radius', label: 'Radius', type: 'number', min: 1, max: 960 },
@@ -710,7 +730,7 @@
     }
   }
 
-  function addElement(type, iconName, clockFormat) {
+  function addElement(type, iconName, clockFormat, dateFormat) {
     const template = currentTemplate();
     if (!template) {
       return;
@@ -745,6 +765,11 @@
       element = { id: createId(), type: 'clock', x: 160, y: 180,
         format: clockFormat === '24h' ? '24h' : '12h', fontFamily: 'Arial, sans-serif',
         fontSize: 72, fontWeight: 'bold', color: '#ffffff', align: 'start' };
+    } else if (type === 'date') {
+      element = { id: createId(), type: 'date', x: 160, y: 180,
+        format: ['long', 'short', 'numeric', 'weekday'].includes(dateFormat) ? dateFormat : 'long',
+        fontFamily: 'Arial, sans-serif', fontSize: 48, fontWeight: 'bold',
+        color: '#ffffff', align: 'start' };
     } else if (type === 'circle') {
       element = {
         id: createId(),
@@ -1316,6 +1341,7 @@
     loadVariables(cameraId);
     addTextButton.disabled = true;
     addClockButton.disabled = true;
+    addDateButton.disabled = true;
     clockFormatButtons.forEach(button => { button.disabled = true; });
     addIconButton.disabled = true;
     addRectangleButton.disabled = true;
@@ -1327,6 +1353,8 @@
       if (activeCameraId !== cameraId) return;
       addTextButton.disabled = !loaded;
       addClockButton.disabled = !loaded;
+      addDateButton.disabled = !loaded;
+      dateFormatButtons.forEach(button => { button.disabled = !loaded; });
       clockFormatButtons.forEach(button => { button.disabled = !loaded; });
       addIconButton.disabled = !loaded || iconDefinitions.length === 0;
       addRectangleButton.disabled = !loaded;
@@ -1519,7 +1547,24 @@
     if (!event.target.closest('.clock-dropdown')) {
       clockFormatMenu.hidden = true;
       addClockButton.setAttribute('aria-expanded', 'false');
+      dateFormatMenu.hidden = true;
+      addDateButton.setAttribute('aria-expanded', 'false');
     }
+  });
+  addDateButton.addEventListener('click', () => {
+    if (addDateButton.disabled) return;
+    const isOpen = !dateFormatMenu.hidden;
+    dateFormatMenu.hidden = isOpen;
+    addDateButton.setAttribute('aria-expanded', String(!isOpen));
+  });
+  dateFormatButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      const format = button.dataset.dateFormat;
+      if (!['long', 'short', 'numeric', 'weekday'].includes(format)) return;
+      addElement('date', undefined, undefined, format);
+      dateFormatMenu.hidden = true;
+      addDateButton.setAttribute('aria-expanded', 'false');
+    });
   });
   addIconButton.addEventListener('click', () => openIconPicker());
   iconSearchInput.addEventListener('input', renderIconGallery);
