@@ -91,6 +91,24 @@ function validateElement(value: unknown): DashboardElement {
     };
   }
 
+  if (value.type === 'circle'
+    && isFiniteNumber(value.x) && isFiniteNumber(value.y)
+    && isFiniteNumber(value.radius) && value.radius >= 1 && value.radius <= 960
+    && isColor(value.fill) && isColor(value.stroke)
+    && isFiniteNumber(value.strokeWidth) && value.strokeWidth >= 0 && value.strokeWidth <= 30) {
+    return {
+      id: value.id,
+      type: 'circle',
+      x: value.x,
+      y: value.y,
+      radius: value.radius,
+      fill: value.fill,
+      stroke: value.stroke,
+      strokeWidth: value.strokeWidth,
+      visible: value.visible !== false,
+    };
+  }
+
   if (value.type === 'line'
     && isFiniteNumber(value.x1) && isFiniteNumber(value.y1)
     && isFiniteNumber(value.x2) && isFiniteNumber(value.y2)
