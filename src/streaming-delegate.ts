@@ -49,6 +49,7 @@ interface ActiveSession {
   lastDateKey: string;
   hasWeather: boolean;
   lastWeatherRefresh: number;
+  weatherRefreshInterval: number;
   frameTimer?: ReturnType<typeof setInterval>;
   refreshTimer?: ReturnType<typeof setInterval>;
   refreshing: boolean;
@@ -191,7 +192,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         const storageChanged = signature !== active.storageSignature;
         const clockChanged = active.hasClock && currentSecond !== active.lastClockSecond;
         const dateChanged = active.hasDate && currentDateKey !== active.lastDateKey;
-        const weatherChanged = active.hasWeather && Date.now() - active.lastWeatherRefresh >= 15 * 60 * 1000;
+        const weatherChanged = active.hasWeather && Date.now() - active.lastWeatherRefresh >= active.weatherRefreshInterval;
         if (!storageChanged && !clockChanged && !dateChanged && !weatherChanged) return;
 
         const [template, variables] = await Promise.all([
@@ -210,7 +211,11 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
           active.hasDate = template.elements.some(element => element.type === 'date');
           active.lastDateKey = String(now.getFullYear()) + '-' + now.getMonth() + '-' + now.getDate();
           active.hasWeather = hasWeather;
-          if (weatherChanged || storageChanged) active.lastWeatherRefresh = Date.now();
+          if (weatherChanged || storageChanged) {
+            const weatherIsFresh = weather?.status === 'ready' && weather.stale !== true;
+            active.lastWeatherRefresh = weatherIsFresh ? weather.updatedAt ?? Date.now() : Date.now();
+            active.weatherRefreshInterval = weatherIsFresh ? 15 * 60 * 1000 : 5 * 60 * 1000;
+          }
         }
       })()
         .catch(error => {
@@ -303,7 +308,8 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         hasDate: template.elements.some(element => element.type === 'date'),
         lastDateKey: String(streamStartTime.getFullYear()) + '-' + streamStartTime.getMonth() + '-' + streamStartTime.getDate(),
         hasWeather,
-        lastWeatherRefresh: Date.now(),
+        lastWeatherRefresh: weather?.status === 'ready' && weather.stale !== true ? weather.updatedAt ?? Date.now() : Date.now(),
+        weatherRefreshInterval: weather?.status === 'ready' && weather.stale !== true ? 15 * 60 * 1000 : 5 * 60 * 1000,
         refreshing: false,
         waitingForDrain: false,
       };
