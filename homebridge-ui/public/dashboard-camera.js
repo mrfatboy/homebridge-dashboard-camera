@@ -285,6 +285,7 @@
   }
 
   function elementBounds(element) {
+    if (element.type === 'weather') return { x: element.x, y: element.y, width: element.width, height: element.height };
     if (element.type === 'icon') {
       return { x: element.x, y: element.y, width: element.size, height: element.size };
     }
@@ -349,6 +350,16 @@
         : element.type === 'date'
           ? (element.format === 'weekday' ? 'Tuesday, December 1, 2026' : element.format === 'numeric' ? '12/01/2026' : element.format === 'short' ? 'Dec 1, 2026' : 'December 1, 2026')
           : element.text;
+    } else if (element.type === 'weather') {
+      node = createElement('g', { 'pointer-events': 'all' });
+      const rect = createElement('rect', { x: element.x, y: element.y, width: element.width, height: element.height, rx: 24, fill: element.background });
+      const heading = createElement('text', { x: element.x + 24, y: element.y + 76, fill: element.color, 'font-family': element.fontFamily, 'font-size': 68, 'font-weight': 'bold' });
+      heading.textContent = element.unit === 'fahrenheit' ? '72°F' : '22°C';
+      const condition = createElement('text', { x: element.x + 24, y: element.y + 120, fill: element.color, 'font-family': element.fontFamily, 'font-size': 26 });
+      condition.textContent = 'Sunny';
+      const forecast = createElement('text', { x: element.x + 24, y: element.y + element.height - 30, fill: element.color, 'font-family': element.fontFamily, 'font-size': 20 });
+      forecast.textContent = element.unit === 'fahrenheit' ? 'Today  High 76°F   Low 54°F' : 'Today  High 24°C   Low 12°C';
+      node.append(rect, heading, condition, forecast);
     } else if (element.type === 'icon') {
       const definition = iconDefinitions.find(icon => icon.name === element.name);
       node = createElement('g', {
