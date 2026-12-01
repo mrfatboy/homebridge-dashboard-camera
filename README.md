@@ -2,7 +2,7 @@
 
 Create custom dashboard cameras in Homebridge and view them in Apple Home.
 
-Homebridge Dashboard Camera creates virtual HomeKit cameras that display dashboards instead of traditional camera footage. Design your own dashboard using text, rectangles, circles, and lines, then display live information using variables.
+Homebridge Dashboard Camera creates virtual HomeKit cameras that display dashboards instead of traditional camera footage. Design your own dashboard using text, icons, rectangles, circles, and lines, then display live information using variables.
 
 ## Features
 
@@ -10,6 +10,10 @@ Homebridge Dashboard Camera creates virtual HomeKit cameras that display dashboa
 - **Visual dashboard editor** – Add text, icons, rectangles, circles, lines, digital clocks, dates, and weather cards to create your dashboard.
 - **Curated icon gallery** – Search and browse bundled Lucide outline icons with visual previews.
 - **Customizable elements** – Change colors, fonts, sizes, alignment, and other properties.
+- **Duplicate elements** – Copy a selected dashboard element to quickly reuse its design and properties.
+- **Precision keyboard positioning** – Move a selected element one pixel at a time with the keyboard arrow keys, in addition to dragging it with the mouse.
+- **Local date and time** – Display the Homebridge host's current date and time, with selectable formats and automatic updates.
+- **Local weather** – Display current conditions, temperature, and today's high and low using the dashboard computer's detected location.
 - **Automatic saving** – Dashboard changes are saved automatically.
 - **Variables** – Display changing information such as garage door status, temperature, or other values.
 - **Live updates** – Changes to dashboard templates and variables appear in active HomeKit streams without reconnecting.
@@ -25,9 +29,11 @@ You can:
 1. Select a camera.
 2. Add text, icons, rectangles, circles, and lines.
 3. Choose icons from the searchable visual gallery.
-4. Customize element colors, sizes, and other properties.
-5. Arrange elements using the layers panel.
-6. Add variables to display dynamic information.
+4. Add a digital clock, date, or local weather card.
+5. Customize element colors, sizes, and other properties.
+6. Duplicate a selected element or arrange elements using the layers panel.
+7. Move selected elements with the mouse or use the keyboard arrow keys for one-pixel adjustments.
+8. Add variables to display dynamic information.
 
 Dashboard changes are saved automatically.
 
