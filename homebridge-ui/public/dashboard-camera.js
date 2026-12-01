@@ -1087,8 +1087,8 @@
     } else if (element.type === 'text' || element.type === 'clock' || element.type === 'date') {
       element.fontSize = Math.max(12, Math.min(240, original.fontSize + dy));
     } else if (element.type === 'weather') {
-      element.width = Math.max(180, Math.min(WIDTH - element.x, original.width + dx));
-      element.height = Math.max(130, Math.min(HEIGHT - element.y, original.height + dy));
+      element.width = Math.max(300, Math.min(WIDTH - element.x, original.width + dx));
+      element.height = Math.max(180, Math.min(HEIGHT - element.y, original.height + dy));
     } else if (element.type === 'icon') {
       element.size = Math.max(16, Math.min(240, original.size + Math.max(dx, dy)));
     } else if (element.type === 'line') {
