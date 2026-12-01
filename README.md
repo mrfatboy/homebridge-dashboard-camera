@@ -7,7 +7,7 @@ Homebridge Dashboard Camera creates virtual HomeKit cameras that display dashboa
 ## Features
 
 - **Multiple dashboard cameras** – Create and manage independent dashboard cameras.
-- **Visual dashboard editor** – Add text, icons, rectangles, circles, lines, and digital clocks to create your dashboard.
+- **Visual dashboard editor** – Add text, icons, rectangles, circles, lines, digital clocks, dates, and weather cards to create your dashboard.
 - **Curated icon gallery** – Search and browse bundled Lucide outline icons with visual previews.
 - **Customizable elements** – Change colors, fonts, sizes, alignment, and other properties.
 - **Automatic saving** – Dashboard changes are saved automatically.
@@ -38,6 +38,14 @@ Use the **ADD CLOCK** dropdown to add a digital clock in **12 Hour** or **24 Hou
 ### Date
 
 Use the **ADD DATE** dropdown to add a date in one of four formats: full month name, abbreviated month, numeric month/day/year, or weekday with the full date. The date uses the Homebridge host's local system date and updates in active HomeKit streams when the local calendar day changes. Move, resize, hide, reorder, and customize its appearance using the canvas and Element Properties.
+
+### Weather
+
+Use **ADD WEATHER** to add a current-weather card. The browser requests permission to determine the computer's location; coordinates are stored locally in Homebridge storage and used with the Open-Meteo forecast service. The card displays current temperature, current conditions, and today's high and low in Fahrenheit or Celsius. Use **Update Location** in Element Properties if the computer moves.
+
+Weather responses are shared across cameras and cached for 15 minutes, so active streams and snapshots do not make a separate request for every frame. If the browser cannot provide a location, the card displays a location warning. If the weather service is unavailable, the last successful forecast is retained when possible.
+
+Browser geolocation requires a secure context (HTTPS or localhost) and user permission. If Homebridge Config UI is opened over an insecure LAN HTTP connection, the browser may block location detection.
 
 ### Icons
 
