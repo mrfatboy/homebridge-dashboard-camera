@@ -526,7 +526,7 @@
       const text = element.text.trim();
       return text ? `Text: ${text}` : 'Text';
     }
-    if (element.type === 'weather') return 'Weather';\n    if (element.type === 'weather') return 'Weather';
+    if (element.type === 'weather') return 'Weather';
     if (element.type === 'clock') return `Clock (${element.format === '12h' ? '12 hour' : '24 hour'})`;
     if (element.type === 'date') return `Date (${element.format})`;
     if (element.type === 'icon') {
@@ -1639,7 +1639,7 @@
       addDateButton.setAttribute('aria-expanded', 'false');
     });
   });
-  addWeatherButton.addEventListener('click', async () => {\n    if (addWeatherButton.disabled) return;\n    addWeatherButton.disabled = true;\n    try {\n      await ensureWeatherLocation();\n      addElement('weather');\n    } catch (error) {\n      showError(error.message || 'Weather location could not be determined.');\n      addElement('weather');\n    } finally {\n      addWeatherButton.disabled = false;\n    }\n  });\n  addWeatherButton.addEventListener('click', async () => {
+  addWeatherButton.addEventListener('click', async () => {
     if (addWeatherButton.disabled) return;
     addWeatherButton.disabled = true;
     try {
