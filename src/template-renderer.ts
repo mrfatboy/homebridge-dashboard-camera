@@ -9,6 +9,7 @@ import type {
   DashboardElement,
   DashboardTemplate,
   CircleElement,
+  ClockElement,
   IconElement,
   LineElement,
   RectangleElement,
@@ -216,7 +217,13 @@ function renderIcon(element: IconElement): string {
   ].join('');
 }
 
-function renderElement(element: DashboardElement, variables: DashboardVariables): string {
+function formatClockTime(now: Date, format: ClockElement['format']): string {
+  return now.toLocaleTimeString('en-US', {
+    hour: format === '12h' ? 'numeric' : '2-digit', minute: '2-digit', second: '2-digit', hour12: format === '12h',
+  });
+}
+
+function renderElement(element: DashboardElement, variables: DashboardVariables, now: Date): string {
   switch (element.type) {
     case 'text':
       return renderText(element, variables);
@@ -228,17 +235,20 @@ function renderElement(element: DashboardElement, variables: DashboardVariables)
       return renderIcon(element);
     case 'circle':
       return renderCircle(element);
+    case 'clock':
+      return renderText({ ...element, type: 'text', text: formatClockTime(now, element.format) }, variables);
   }
 }
 
 export function renderTemplateSvg(
   template: DashboardTemplate,
   variables: DashboardVariables = {},
+  now: Date = new Date(),
 ): string {
   const background = safeColor(template.background, '#18212f');
   const elements = template.elements
     .filter(element => element.visible !== false)
-    .map(element => renderElement(element, variables))
+    .map(element => renderElement(element, variables, now))
     .join('');
   return [
     '<svg xmlns="http://www.w3.org/2000/svg"',
@@ -255,10 +265,11 @@ export async function renderTemplateSnapshot(
   width: number,
   height: number,
   variables: DashboardVariables = {},
+  now: Date = new Date(),
 ): Promise<Buffer> {
   const outputWidth = Math.max(1, Math.min(1920, Math.floor(safeNumber(width, 1920))));
   const outputHeight = Math.max(1, Math.min(1080, Math.floor(safeNumber(height, 1080))));
-  const svg = Buffer.from(renderTemplateSvg(template, variables));
+  const svg = Buffer.from(renderTemplateSvg(template, variables, now));
 
   return sharp(svg)
     .resize(outputWidth, outputHeight, { fit: 'fill' })

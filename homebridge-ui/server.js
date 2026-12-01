@@ -105,6 +105,16 @@ const { randomUUID } = require('node:crypto');
           radius: boundedNumber(item.radius, 0, 100, 'rectangle.radius'),
           visible,
         });
+      } else if (item.type === 'clock') {
+        if (!['12h', '24h'].includes(item.format)
+          || typeof item.fontFamily !== 'string' || item.fontFamily.length < 1 || item.fontFamily.length > 100
+          || !['normal', 'bold'].includes(item.fontWeight)
+          || !['start', 'middle', 'end'].includes(item.align)) invalid('The template contains invalid clock element properties.');
+        template.elements.push({ id: item.id, type: 'clock',
+          x: boundedNumber(item.x, 0, 1920, 'clock.x'), y: boundedNumber(item.y, 0, 1080, 'clock.y'),
+          format: item.format, fontFamily: item.fontFamily,
+          fontSize: boundedNumber(item.fontSize, 12, 240, 'clock.fontSize'), fontWeight: item.fontWeight,
+          color: validColor(item.color, 'clock.color'), align: item.align, visible });
       } else if (item.type === 'circle') {
         template.elements.push({
           id: item.id,

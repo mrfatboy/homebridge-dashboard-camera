@@ -7,7 +7,7 @@ Homebridge Dashboard Camera creates virtual HomeKit cameras that display dashboa
 ## Features
 
 - **Multiple dashboard cameras** – Create and manage independent dashboard cameras.
-- **Visual dashboard editor** – Add text, icons, rectangles, circles, and lines to create your dashboard.
+- **Visual dashboard editor** – Add text, icons, rectangles, circles, lines, and digital clocks to create your dashboard.
 - **Curated icon gallery** – Search and browse bundled Lucide outline icons with visual previews.
 - **Customizable elements** – Change colors, fonts, sizes, alignment, and other properties.
 - **Automatic saving** – Dashboard changes are saved automatically.
@@ -30,6 +30,10 @@ You can:
 6. Add variables to display dynamic information.
 
 Dashboard changes are saved automatically.
+
+### Digital clock
+
+Use **ADD CLOCK** to add a digital clock to the canvas. Select **12 hour** or **24 hour** from the adjacent dropdown. The clock uses the Homebridge host's system time and timezone, and active HomeKit streams update it every second. Move, resize, hide, reorder, and customize its appearance using the canvas and Element Properties.
 
 ### Icons
 

@@ -42,6 +42,8 @@ interface ActiveSession {
   width: number;
   height: number;
   storageSignature: string;
+  hasClock: boolean;
+  lastClockSecond: number;
   frameTimer?: ReturnType<typeof setInterval>;
   refreshTimer?: ReturnType<typeof setInterval>;
   refreshing: boolean;
@@ -175,18 +177,22 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
       active.refreshing = true;
       void (async () => {
         const signature = await this.getStorageSignature();
-        if (signature === active.storageSignature) {
-          return;
-        }
+        const currentSecond = Math.floor(Date.now() / 1000);
+        const storageChanged = signature !== active.storageSignature;
+        const clockChanged = active.hasClock && currentSecond !== active.lastClockSecond;
+        if (!storageChanged && !clockChanged) return;
 
         const [template, variables] = await Promise.all([
           loadDashboardTemplate(this.templateFile, this.cameraId),
           this.variableStore.get(this.cameraId),
         ]);
-        const frame = await renderTemplateSnapshot(template, active.width, active.height, variables);
+        const now = new Date();
+        const frame = await renderTemplateSnapshot(template, active.width, active.height, variables, now);
         if (currentSession()) {
           active.currentFrame = frame;
           active.storageSignature = signature;
+          active.hasClock = template.elements.some(element => element.type === 'clock');
+          active.lastClockSecond = Math.floor(now.getTime() / 1000);
         }
       })()
         .catch(error => {
@@ -224,7 +230,8 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         loadDashboardTemplate(this.templateFile, this.cameraId),
         this.variableStore.get(this.cameraId),
       ]);
-      const image = await renderTemplateSnapshot(template, video.width, video.height, variables);
+      const streamStartTime = new Date();
+      const image = await renderTemplateSnapshot(template, video.width, video.height, variables, streamStartTime);
       if (this.pendingSessions.get(request.sessionID) !== session) {
         return;
       }
@@ -271,6 +278,8 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         width: video.width,
         height: video.height,
         storageSignature,
+        hasClock: template.elements.some(element => element.type === 'clock'),
+        lastClockSecond: Math.floor(streamStartTime.getTime() / 1000),
         refreshing: false,
         waitingForDrain: false,
       };

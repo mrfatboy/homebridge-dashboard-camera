@@ -112,6 +112,32 @@ test('saved dashboard templates preserve icon settings', async () => {
   }
 });
 
+test('dashboard SVG renderer formats digital clocks from the supplied system time', () => {
+  const now = new Date('2026-12-01T17:04:09Z');
+  const svg = renderTemplateSvg(createTemplate([
+    { id: 'clock12', type: 'clock', x: 100, y: 120, format: '12h', fontFamily: 'Arial', fontSize: 72, fontWeight: 'bold', color: '#ffffff', align: 'start' },
+    { id: 'clock24', type: 'clock', x: 100, y: 220, format: '24h', fontFamily: 'Arial', fontSize: 72, fontWeight: 'bold', color: '#ffffff', align: 'start' },
+  ]), {}, now);
+  assert.ok(svg.includes(now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true })));
+  assert.ok(svg.includes(now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })));
+});
+
+test('dashboard SVG renderer omits hidden digital clocks', () => {
+  const svg = renderTemplateSvg(createTemplate([{ id: 'hidden-clock', type: 'clock', x: 100, y: 120, format: '24h', fontFamily: 'Arial', fontSize: 72, fontWeight: 'bold', color: '#ffffff', align: 'start', visible: false }]), {}, new Date('2026-12-01T17:04:09Z'));
+  assert.doesNotMatch(svg, /17:04:09/);
+});
+
+test('saved dashboard templates preserve digital clock settings', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'dashboard-camera-clock-'));
+  const storageFile = path.join(directory, 'templates.json');
+  const clock = { id: 'saved-clock', type: 'clock', x: 320, y: 240, format: '24h', fontFamily: 'Arial', fontSize: 72, fontWeight: 'bold', color: '#aabbcc', align: 'middle', visible: true };
+  try {
+    await fs.writeFile(storageFile, JSON.stringify({ version: 1, cameras: { TestCamera: { background: '#18212f', elements: [clock] } } }));
+    const template = await loadDashboardTemplate(storageFile, 'TestCamera');
+    assert.deepEqual(template.elements[0], clock);
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
+
 test('saved dashboard templates reject unknown icon names', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'dashboard-camera-icons-'));
   const storageFile = path.join(directory, 'templates.json');

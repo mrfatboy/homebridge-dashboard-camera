@@ -26,6 +26,8 @@
   const addCircleButton = document.getElementById('add-circle');
   const addLineButton = document.getElementById('add-line');
   const addIconButton = document.getElementById('add-icon');
+  const addClockButton = document.getElementById('add-clock');
+  const clockFormatSelect = document.getElementById('clock-format');
   const iconPickerDialog = document.getElementById('icon-picker-dialog');
   const iconSearchInput = document.getElementById('icon-search');
   const iconCategorySelect = document.getElementById('icon-category');
@@ -295,8 +297,9 @@
       };
     }
 
-    if (element.type === 'text') {
-      const width = Math.max(element.fontSize * 2, element.text.length * element.fontSize * 0.62);
+    if (element.type === 'text' || element.type === 'clock') {
+      const displayText = element.type === 'clock' ? (element.format === '12h' ? '12:00:00 PM' : '00:00:00') : element.text;
+      const width = Math.max(element.fontSize * 2, displayText.length * element.fontSize * 0.62);
       const x = element.align === 'middle'
         ? element.x - width / 2
         : element.align === 'end' ? element.x - width : element.x;
@@ -321,7 +324,7 @@
   function drawElement(element) {
     let node;
 
-    if (element.type === 'text') {
+    if (element.type === 'text' || element.type === 'clock') {
       node = createElement('text', {
         x: element.x,
         y: element.y,
@@ -332,7 +335,7 @@
         'text-anchor': element.align === 'middle' ? 'middle' : element.align === 'end' ? 'end' : 'start',
         'pointer-events': 'all',
       });
-      node.textContent = element.text;
+      node.textContent = element.type === 'clock' ? (element.format === '12h' ? '12:00:00 PM' : '00:00:00') : element.text;
     } else if (element.type === 'icon') {
       const definition = iconDefinitions.find(icon => icon.name === element.name);
       node = createElement('g', {
@@ -454,6 +457,7 @@
       const text = element.text.trim();
       return text ? `Text: ${text}` : 'Text';
     }
+    if (element.type === 'clock') return `Clock (${element.format === '12h' ? '12 hour' : '24 hour'})`;
     if (element.type === 'icon') {
       const icon = iconDefinitions.find(item => item.name === element.name);
       return `Icon: ${icon?.label || element.name}`;
@@ -559,6 +563,14 @@
           { key: 'color', label: 'Text color', type: 'color' },
           { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'] },
         ]
+      : element.type === 'clock'
+        ? [
+            { key: 'format', label: 'Time format', type: 'select', options: ['12h', '24h'] },
+            { key: 'fontSize', label: 'Font size', type: 'number', min: 12, max: 240 },
+            { key: 'fontWeight', label: 'Font weight', type: 'select', options: ['normal', 'bold'] },
+            { key: 'color', label: 'Text color', type: 'color' },
+            { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'] },
+          ]
       : element.type === 'circle'
         ? [
             { key: 'radius', label: 'Radius', type: 'number', min: 1, max: 960 },
@@ -683,6 +695,10 @@
         color: '#ffffff',
         strokeWidth: 2,
       };
+    } else if (type === 'clock') {
+      element = { id: createId(), type: 'clock', x: 160, y: 180,
+        format: clockFormatSelect.value === '24h' ? '24h' : '12h', fontFamily: 'Arial, sans-serif',
+        fontSize: 72, fontWeight: 'bold', color: '#ffffff', align: 'start' };
     } else if (type === 'circle') {
       element = {
         id: createId(),
@@ -917,7 +933,7 @@
     } else if (element.type === 'rectangle') {
       element.width = Math.max(20, Math.min(WIDTH - element.x, original.width + dx));
       element.height = Math.max(20, Math.min(HEIGHT - element.y, original.height + dy));
-    } else if (element.type === 'text') {
+    } else if (element.type === 'text' || element.type === 'clock') {
       element.fontSize = Math.max(12, Math.min(240, original.fontSize + dy));
     } else if (element.type === 'icon') {
       element.size = Math.max(16, Math.min(240, original.size + Math.max(dx, dy)));
@@ -1212,6 +1228,8 @@
     if (!cameraId) {
       activeCameraLabel.textContent = 'No camera selected';
       addTextButton.disabled = true;
+      addClockButton.disabled = true;
+      clockFormatSelect.disabled = true;
       addIconButton.disabled = true;
       addRectangleButton.disabled = true;
       addCircleButton.disabled = true;
@@ -1236,6 +1254,8 @@
     renderVariables();
     loadVariables(cameraId);
     addTextButton.disabled = true;
+    addClockButton.disabled = true;
+    clockFormatSelect.disabled = true;
     addIconButton.disabled = true;
     addRectangleButton.disabled = true;
     addCircleButton.disabled = true;
@@ -1245,6 +1265,8 @@
     loadTemplate(cameraId).then(loaded => {
       if (activeCameraId !== cameraId) return;
       addTextButton.disabled = !loaded;
+      addClockButton.disabled = !loaded;
+      clockFormatSelect.disabled = !loaded;
       addIconButton.disabled = !loaded || iconDefinitions.length === 0;
       addRectangleButton.disabled = !loaded;
       addCircleButton.disabled = !loaded;
@@ -1417,6 +1439,7 @@
 
   cancelTextEditButton.addEventListener('click', () => textEditorDialog.close());
   addTextButton.addEventListener('click', () => addElement('text'));
+  addClockButton.addEventListener('click', () => addElement('clock'));
   addIconButton.addEventListener('click', () => openIconPicker());
   iconSearchInput.addEventListener('input', renderIconGallery);
   iconCategorySelect.addEventListener('change', renderIconGallery);

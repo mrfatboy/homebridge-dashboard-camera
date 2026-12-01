@@ -70,4 +70,18 @@ export interface CircleElement {
   strokeWidth: number;
 }
 
-export type DashboardElement = TextElement | RectangleElement | LineElement | IconElement | CircleElement;
+export interface ClockElement {
+  visible?: boolean;
+  id: string;
+  type: 'clock';
+  x: number;
+  y: number;
+  format: '12h' | '24h';
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: 'normal' | 'bold';
+  color: string;
+  align: 'start' | 'middle' | 'end';
+}
+
+export type DashboardElement = TextElement | RectangleElement | LineElement | IconElement | CircleElement | ClockElement;

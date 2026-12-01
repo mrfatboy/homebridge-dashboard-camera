@@ -91,6 +91,19 @@ function validateElement(value: unknown): DashboardElement {
     };
   }
 
+  if (value.type === 'clock'
+    && isFiniteNumber(value.x) && isFiniteNumber(value.y)
+    && (value.format === '12h' || value.format === '24h')
+    && typeof value.fontFamily === 'string' && value.fontFamily.length >= 1 && value.fontFamily.length <= 100
+    && isFiniteNumber(value.fontSize) && value.fontSize >= 12 && value.fontSize <= 240
+    && (value.fontWeight === 'normal' || value.fontWeight === 'bold')
+    && isColor(value.color)
+    && (value.align === 'start' || value.align === 'middle' || value.align === 'end')) {
+    return { id: value.id, type: 'clock', x: value.x, y: value.y, format: value.format,
+      fontFamily: value.fontFamily, fontSize: value.fontSize, fontWeight: value.fontWeight,
+      color: value.color, align: value.align, visible: value.visible !== false };
+  }
+
   if (value.type === 'circle'
     && isFiniteNumber(value.x) && isFiniteNumber(value.y)
     && isFiniteNumber(value.radius) && value.radius >= 1 && value.radius <= 960
