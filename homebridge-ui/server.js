@@ -122,8 +122,8 @@ const { randomUUID } = require('node:crypto');
         }
         template.elements.push({ id: item.id, type: 'weather',
           x: boundedNumber(item.x, 0, 1920, 'weather.x'), y: boundedNumber(item.y, 0, 1080, 'weather.y'),
-          width: boundedNumber(item.width, 180, 1920, 'weather.width'),
-          height: boundedNumber(item.height, 130, 1080, 'weather.height'),
+          width: boundedNumber(item.width, 300, 1920, 'weather.width'),
+          height: boundedNumber(item.height, 180, 1080, 'weather.height'),
           unit: item.unit, color: validColor(item.color, 'weather.color'),
           background: validColor(item.background, 'weather.background'), fontFamily: item.fontFamily, visible });
       } else if (item.type === 'date') {
