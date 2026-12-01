@@ -520,7 +520,7 @@
       tabindex: 0,
       'aria-label': `Duplicate ${getLayerLabel(element)}`,
     });
-    const copyX = bounds.x + bounds.width - 26;
+    const copyX = Math.max(bounds.x + 34, bounds.x + bounds.width - 26);
     const copyY = bounds.y - 8;
     const copyBackground = createElement('rect', {
       x: copyX,
