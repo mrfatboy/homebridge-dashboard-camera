@@ -224,7 +224,7 @@ const { randomUUID } = require('node:crypto');
       await fs.mkdir(directory, { recursive: true, mode: 0o700 });
       const temporaryFile = `${this.weatherLocationFile}.${process.pid}.${randomUUID()}.tmp`;
       try {
-        await fs.writeFile(temporaryFile, JSON.stringify({ latitude, longitude }) + '\\n', {
+        await fs.writeFile(temporaryFile, JSON.stringify({ latitude, longitude }) + '\n', {
           encoding: 'utf8', mode: 0o600, flag: 'wx',
         });
         await fs.rename(temporaryFile, this.weatherLocationFile);
