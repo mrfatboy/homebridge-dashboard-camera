@@ -117,7 +117,7 @@ export async function getWeatherSnapshot(locationFile: string): Promise<WeatherS
   try {
     location = await readLocation(locationFile);
   } catch {
-    return unavailable('Location unavailable');
+    return { status: 'location-unavailable', description: 'Location unavailable' };
   }
   if (!location) {
     return { status: 'location-unavailable', description: 'Location unavailable' };
