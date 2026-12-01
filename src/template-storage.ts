@@ -104,6 +104,19 @@ function validateElement(value: unknown): DashboardElement {
       color: value.color, align: value.align, visible: value.visible !== false };
   }
 
+  if (value.type === 'date'
+    && isFiniteNumber(value.x) && isFiniteNumber(value.y)
+    && ['long', 'short', 'numeric', 'weekday'].includes(String(value.format))
+    && typeof value.fontFamily === 'string' && value.fontFamily.length >= 1 && value.fontFamily.length <= 100
+    && isFiniteNumber(value.fontSize) && value.fontSize >= 12 && value.fontSize <= 240
+    && (value.fontWeight === 'normal' || value.fontWeight === 'bold')
+    && isColor(value.color)
+    && (value.align === 'start' || value.align === 'middle' || value.align === 'end')) {
+    return { id: value.id, type: 'date', x: value.x, y: value.y, format: value.format as 'long' | 'short' | 'numeric' | 'weekday',
+      fontFamily: value.fontFamily, fontSize: value.fontSize, fontWeight: value.fontWeight,
+      color: value.color, align: value.align, visible: value.visible !== false };
+  }
+
   if (value.type === 'circle'
     && isFiniteNumber(value.x) && isFiniteNumber(value.y)
     && isFiniteNumber(value.radius) && value.radius >= 1 && value.radius <= 960
