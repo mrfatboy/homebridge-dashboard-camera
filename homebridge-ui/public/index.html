@@ -50,6 +50,7 @@
     <div class="editor-toolbar" role="toolbar" aria-label="Template editing tools">
       <div class="toolbar-group">
         <button id="add-text" class="btn btn-primary" type="button" disabled>Add Text</button>
+        <button id="add-icon" class="btn btn-secondary" type="button" disabled>Add Icon</button>
         <button id="add-rectangle" class="btn btn-secondary" type="button" disabled>Add Rectangle</button>
         <button id="add-line" class="btn btn-secondary" type="button" disabled>Add Line</button>
       </div>
@@ -141,6 +142,21 @@
           <button class="btn btn-primary" type="submit">Delete Variable</button>
         </div>
       </form>
+    </dialog>
+    <dialog id="icon-picker-dialog" class="icon-picker-dialog" aria-labelledby="icon-picker-title">
+      <div class="icon-picker-content">
+        <h2 id="icon-picker-title">Choose an Icon</h2>
+        <label for="icon-search">Search icons</label>
+        <input id="icon-search" class="form-control" type="search" placeholder="Search by name or keyword">
+        <label for="icon-category">Category</label>
+        <select id="icon-category" class="form-control">
+          <option value="">All categories</option>
+        </select>
+        <div id="icon-gallery" class="icon-gallery" aria-label="Available icons"></div>
+        <div class="dialog-actions">
+          <button id="cancel-icon-picker" class="btn btn-secondary" type="button">Cancel</button>
+        </div>
+      </div>
     </dialog>
     <dialog id="text-editor-dialog" class="text-editor-dialog" aria-labelledby="text-editor-title">
       <form id="text-editor-form">
