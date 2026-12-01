@@ -180,12 +180,19 @@ const { randomUUID } = require('node:crypto');
         'homebridge-dashboard-camera',
         'templates.json',
       );
-      this.weatherLocationFile = path.join(\n        this.homebridgeStoragePath,\n        'homebridge-dashboard-camera',\n        'weather-location.json',\n      );\n      this.variableStorageFile = path.join(
+      this.weatherLocationFile = path.join(
+        this.homebridgeStoragePath,
+        'homebridge-dashboard-camera',
+        'weather-location.json',
+      );
+      this.variableStorageFile = path.join(
         this.homebridgeStoragePath,
         'homebridge-dashboard-camera',
         'variables.json',
       );
-      this.onRequest('/load-template', this.handleLoadTemplate.bind(this));\n      this.onRequest('/save-weather-location', this.handleSaveWeatherLocation.bind(this));\n      this.onRequest('/load-weather-location', this.handleLoadWeatherLocation.bind(this));
+      this.onRequest('/load-template', this.handleLoadTemplate.bind(this));
+      this.onRequest('/save-weather-location', this.handleSaveWeatherLocation.bind(this));
+      this.onRequest('/load-weather-location', this.handleLoadWeatherLocation.bind(this));
       this.onRequest('/save-template', this.handleSaveTemplate.bind(this));
       this.onRequest('/load-variables', this.handleLoadVariables.bind(this));
       this.onRequest('/save-variables', this.handleSaveVariables.bind(this));
