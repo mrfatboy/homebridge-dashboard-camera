@@ -357,7 +357,7 @@
       const temperatureSize = Math.min(76, weatherHeight * 0.31);
       const conditionSize = Math.min(40.5, weatherHeight * 0.18);
       const forecastSize = Math.min(60, weatherHeight * 0.27, weatherWidth * 0.105);
-      const rect = createElement('rect', { x: element.x, y: element.y, width: element.width, height: element.height, rx: 24, fill: element.background });
+      const rect = createElement('rect', { x: element.x, y: element.y, width: weatherWidth, height: weatherHeight, rx: 24, fill: element.background });
       const sun = createElement('g', { transform: `translate(${element.x + weatherWidth - 118} ${element.y + 48})`, fill: 'none', stroke: element.color, 'stroke-width': 5, 'stroke-linecap': 'round' });
       sun.append(
         createElement('circle', { cx: 34, cy: 34, r: 15 }),
