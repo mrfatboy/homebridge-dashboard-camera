@@ -31,7 +31,7 @@
   const clockFormatButtons = [...clockFormatMenu.querySelectorAll('[data-clock-format]')];
   const addDateButton = document.getElementById('add-date');
   const dateFormatMenu = document.getElementById('date-format-menu');
-  const dateFormatButtons = [...dateFormatMenu.querySelectorAll('[data-date-format]')];
+  const dateFormatButtons = [...dateFormatMenu.querySelectorAll('[data-date-format]')];\n  const addWeatherButton = document.getElementById('add-weather');
   const iconPickerDialog = document.getElementById('icon-picker-dialog');
   const iconSearchInput = document.getElementById('icon-search');
   const iconCategorySelect = document.getElementById('icon-category');
@@ -514,7 +514,7 @@
       const text = element.text.trim();
       return text ? `Text: ${text}` : 'Text';
     }
-    if (element.type === 'clock') return `Clock (${element.format === '12h' ? '12 hour' : '24 hour'})`;
+    if (element.type === 'weather') return 'Weather';\n    if (element.type === 'clock') return `Clock (${element.format === '12h' ? '12 hour' : '24 hour'})`;
     if (element.type === 'date') return `Date (${element.format})`;
     if (element.type === 'icon') {
       const icon = iconDefinitions.find(item => item.name === element.name);
@@ -730,6 +730,34 @@
     }
   }
 
+  function getBrowserWeatherLocation() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error('This browser does not support location detection.'));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        position => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
+        error => reject(new Error(error.code === 1
+          ? 'Location permission was denied. Allow location access for Homebridge Config UI and try again.'
+          : error.code === 2
+            ? 'The browser could not determine this computer’s location.'
+            : 'Location detection timed out. Try again.')),
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 15 * 60 * 1000 },
+      );
+    });
+  }
+
+  async function updateWeatherLocation() {
+    const location = await getBrowserWeatherLocation();
+    await window.homebridge.request('/save-weather-location', location);
+  }
+
+  async function ensureWeatherLocation() {
+    const saved = await window.homebridge.request('/load-weather-location', {});
+    if (!saved?.saved) await updateWeatherLocation();
+  }
+
   function addElement(type, iconName, clockFormat, dateFormat) {
     const template = currentTemplate();
     if (!template) {
@@ -761,7 +789,7 @@
         color: '#ffffff',
         strokeWidth: 2,
       };
-    } else if (type === 'clock') {
+    } else if (type === 'weather') {\n      element = { id: createId(), type: 'weather', x: 160, y: 180, width: 520, height: 260,\n        unit: 'fahrenheit', color: '#ffffff', background: '#26364a', fontFamily: 'Arial, sans-serif' };\n    } else if (type === 'clock') {
       element = { id: createId(), type: 'clock', x: 160, y: 180,
         format: clockFormat === '24h' ? '24h' : '12h', fontFamily: 'Arial, sans-serif',
         fontSize: 72, fontWeight: 'bold', color: '#ffffff', align: 'start' };
@@ -1568,7 +1596,7 @@
       addDateButton.setAttribute('aria-expanded', 'false');
     });
   });
-  addIconButton.addEventListener('click', () => openIconPicker());
+  addWeatherButton.addEventListener('click', async () => {\n    if (addWeatherButton.disabled) return;\n    addWeatherButton.disabled = true;\n    try {\n      await ensureWeatherLocation();\n      addElement('weather');\n    } catch (error) {\n      showError(error.message || 'Weather location could not be determined.');\n      addElement('weather');\n    } finally {\n      addWeatherButton.disabled = false;\n    }\n  });\n  addIconButton.addEventListener('click', () => openIconPicker());
   iconSearchInput.addEventListener('input', renderIconGallery);
   iconCategorySelect.addEventListener('change', renderIconGallery);
   cancelIconPickerButton.addEventListener('click', () => {
