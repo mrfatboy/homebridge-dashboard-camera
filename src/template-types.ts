@@ -46,4 +46,16 @@ export interface LineElement {
   strokeWidth: number;
 }
 
-export type DashboardElement = TextElement | RectangleElement | LineElement;
+export interface IconElement {
+  visible?: boolean;
+  id: string;
+  type: 'icon';
+  x: number;
+  y: number;
+  name: string;
+  size: number;
+  color: string;
+  strokeWidth: number;
+}
+
+export type DashboardElement = TextElement | RectangleElement | LineElement | IconElement;
