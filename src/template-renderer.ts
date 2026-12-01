@@ -8,6 +8,7 @@ import { DASHBOARD_ICONS } from './icon-catalog.js';
 import type {
   DashboardElement,
   DashboardTemplate,
+  CircleElement,
   IconElement,
   LineElement,
   RectangleElement,
@@ -172,6 +173,19 @@ function renderRectangle(element: RectangleElement): string {
   ].join('');
 }
 
+function renderCircle(element: CircleElement): string {
+  return [
+    '<circle',
+    ` cx="${safeNumber(element.x)}"`,
+    ` cy="${safeNumber(element.y)}"`,
+    ` r="${Math.max(1, safeNumber(element.radius, 50))}"`,
+    ` fill="${safeColor(element.fill, '#000000')}"`,
+    ` stroke="${safeColor(element.stroke, '#000000')}"`,
+    ` stroke-width="${Math.max(0, safeNumber(element.strokeWidth, 0))}"`,
+    '/>',
+  ].join('');
+}
+
 function renderLine(element: LineElement): string {
   return [
     '<line',
@@ -212,6 +226,8 @@ function renderElement(element: DashboardElement, variables: DashboardVariables)
       return renderLine(element);
     case 'icon':
       return renderIcon(element);
+    case 'circle':
+      return renderCircle(element);
   }
 }
 
