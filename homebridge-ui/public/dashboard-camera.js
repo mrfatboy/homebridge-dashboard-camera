@@ -1068,6 +1068,54 @@
     return currentTemplate()?.elements.find(element => element.id === id);
   }
 
+  function moveSelectedElement(dx, dy) {
+    const element = findElement(selectedElementId);
+    if (!element) return false;
+
+    const bounds = elementBounds(element);
+    const moveX = Math.max(-bounds.x, Math.min(dx, WIDTH - bounds.x - bounds.width));
+    const moveY = Math.max(-bounds.y, Math.min(dy, HEIGHT - bounds.y - bounds.height));
+
+    if (moveX === 0 && moveY === 0) return false;
+
+    if (element.type === 'line') {
+      element.x1 += moveX;
+      element.x2 += moveX;
+      element.y1 += moveY;
+      element.y2 += moveY;
+    } else {
+      element.x += moveX;
+      element.y += moveY;
+    }
+
+    renderCanvas();
+    scheduleTemplateSave();
+    return true;
+  }
+
+  function onKeyboardMove(event) {
+    if (event.target instanceof HTMLElement
+      && (event.target.isContentEditable
+        || event.target.matches('input, textarea, select, [contenteditable="true"]'))) {
+      return;
+    }
+
+    if (event.altKey || event.ctrlKey || event.metaKey || !selectedElementId) return;
+
+    const movement = {
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+    }[event.key];
+
+    if (!movement) return;
+
+    if (moveSelectedElement(...movement)) {
+      event.preventDefault();
+    }
+  }
+
   function deleteElement(id) {
     const template = currentTemplate();
     if (!template) return;
@@ -1767,6 +1815,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flushPendingTemplateSaves();
   });
+  document.addEventListener('keydown', onKeyboardMove);
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
