@@ -2,12 +2,12 @@
 
 Create custom dashboard cameras in Homebridge and view them in Apple Home.
 
-Homebridge Dashboard Camera creates virtual HomeKit cameras that display dashboards instead of traditional camera footage. Design your own dashboard using text, rectangles, and lines, then display live information using variables.
+Homebridge Dashboard Camera creates virtual HomeKit cameras that display dashboards instead of traditional camera footage. Design your own dashboard using text, rectangles, circles, and lines, then display live information using variables.
 
 ## Features
 
 - **Multiple dashboard cameras** – Create and manage independent dashboard cameras.
-- **Visual dashboard editor** – Add text, icons, rectangles, and lines to create your dashboard.
+- **Visual dashboard editor** – Add text, icons, rectangles, circles, and lines to create your dashboard.
 - **Curated icon gallery** – Search and browse bundled Lucide outline icons with visual previews.
 - **Customizable elements** – Change colors, fonts, sizes, alignment, and other properties.
 - **Automatic saving** – Dashboard changes are saved automatically.
@@ -23,7 +23,7 @@ Open the Homebridge Dashboard Camera settings in Homebridge Config UI X to acces
 You can:
 
 1. Select a camera.
-2. Add text, icons, rectangles, and lines.
+2. Add text, icons, rectangles, circles, and lines.
 3. Choose icons from the searchable visual gallery.
 4. Customize element colors, sizes, and other properties.
 5. Arrange elements using the layers panel.
@@ -39,11 +39,11 @@ The bundled Lucide icons are covered by the ISC License, with MIT attribution fo
 
 ## Example Dashboard
 
-The following example shows how you can arrange text, rectangles, and lines to create a useful home dashboard. The sample values are illustrative; replace them with your own variables.
+The following example shows how you can arrange text, rectangles, circles, and lines to create a useful home dashboard. The sample values are illustrative; replace them with your own variables.
 
 ![Example Homebridge dashboard](assets/dashboard-example.svg)
 
-This example is composed of the editor's supported text, rectangle, and line elements. It does not use image elements.
+This example is composed of the editor's supported text, rectangle, circle, and line elements. It does not use image elements.
 
 ## Variables
 
