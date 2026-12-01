@@ -110,7 +110,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         loadDashboardTemplate(this.templateFile, this.cameraId),
         this.variableStore.get(this.cameraId),
       ]);
-      const hasWeather = template.elements.some(element => element.type === 'weather');
+      const hasWeather = template.elements.some(element => element.type === 'weather' && element.visible !== false);
       const weather = hasWeather ? await getWeatherSnapshot(path.join(this.storageDirectory, 'weather-location.json')) : undefined;
       return renderTemplateSnapshot(template, width, height, variables, new Date(), weather);
     })()
@@ -200,7 +200,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
           this.variableStore.get(this.cameraId),
         ]);
         const now = new Date();
-        const hasWeather = template.elements.some(element => element.type === 'weather');
+        const hasWeather = template.elements.some(element => element.type === 'weather' && element.visible !== false);
         const weather = hasWeather ? await getWeatherSnapshot(path.join(this.storageDirectory, 'weather-location.json')) : undefined;
         const frame = await renderTemplateSnapshot(template, active.width, active.height, variables, now, weather);
         if (currentSession()) {
@@ -254,7 +254,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         this.variableStore.get(this.cameraId),
       ]);
       const streamStartTime = new Date();
-      const hasWeather = template.elements.some(element => element.type === 'weather');
+      const hasWeather = template.elements.some(element => element.type === 'weather' && element.visible !== false);
       const weather = hasWeather ? await getWeatherSnapshot(path.join(this.storageDirectory, 'weather-location.json')) : undefined;
       const image = await renderTemplateSnapshot(template, video.width, video.height, variables, streamStartTime, weather);
       if (this.pendingSessions.get(request.sessionID) !== session) {
