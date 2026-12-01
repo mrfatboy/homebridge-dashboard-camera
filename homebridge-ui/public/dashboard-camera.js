@@ -391,6 +391,8 @@
   }
 
   function drawSelection(element) {
+    const bounds = elementBounds(element);
+
     if (element.type === 'line') {
       const endpoint = createElement('circle', {
         cx: element.x2,
@@ -400,28 +402,71 @@
         'data-role': 'resize',
       });
       canvas.appendChild(endpoint);
-      return;
+    } else {
+      const outline = createElement('rect', {
+        x: bounds.x - 8,
+        y: bounds.y - 8,
+        width: bounds.width + 16,
+        height: bounds.height + 16,
+        class: 'selection-outline',
+        'pointer-events': 'none',
+      });
+      const handle = createElement('rect', {
+        x: bounds.x + bounds.width - 14,
+        y: bounds.y + bounds.height - 14,
+        width: 28,
+        height: 28,
+        rx: 4,
+        class: 'resize-handle',
+        'data-role': 'resize',
+      });
+      canvas.append(outline, handle);
     }
 
-    const bounds = elementBounds(element);
-    const outline = createElement('rect', {
-      x: bounds.x - 8,
-      y: bounds.y - 8,
-      width: bounds.width + 16,
-      height: bounds.height + 16,
-      class: 'selection-outline',
-      'pointer-events': 'none',
+    const deleteButton = createElement('g', {
+      class: 'canvas-delete-button',
+      'data-role': 'delete',
+      role: 'button',
+      tabindex: 0,
+      'aria-label': `Delete ${getLayerLabel(element)}`,
     });
-    const handle = createElement('rect', {
-      x: bounds.x + bounds.width - 14,
-      y: bounds.y + bounds.height - 14,
-      width: 28,
-      height: 28,
-      rx: 4,
-      class: 'resize-handle',
-      'data-role': 'resize',
+    const buttonX = bounds.x - 8;
+    const buttonY = bounds.y - 8;
+    const background = createElement('rect', {
+      x: buttonX,
+      y: buttonY,
+      width: 34,
+      height: 34,
+      rx: 5,
+      class: 'canvas-delete-button-bg',
     });
-    canvas.append(outline, handle);
+    const icon = createElement('path', {
+      d: `M ${buttonX + 11} ${buttonY + 12} H ${buttonX + 23}
+        M ${buttonX + 14} ${buttonY + 12} V ${buttonY + 9} H ${buttonX + 20} V ${buttonY + 12}
+        M ${buttonX + 13} ${buttonY + 14} L ${buttonX + 14} ${buttonY + 25}
+        H ${buttonX + 20} L ${buttonX + 21} ${buttonY + 14}
+        M ${buttonX + 16} ${buttonY + 16} V ${buttonY + 22}
+        M ${buttonX + 18} ${buttonY + 16} V ${buttonY + 22}`,
+      class: 'canvas-delete-icon',
+    });
+    deleteButton.append(background, icon);
+    deleteButton.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    deleteButton.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      deleteElement(element.id);
+    });
+    deleteButton.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        event.stopPropagation();
+        deleteElement(element.id);
+      }
+    });
+    canvas.appendChild(deleteButton);
   }
 
   function renderCanvas() {
@@ -830,6 +875,21 @@
 
   function findElement(id) {
     return currentTemplate()?.elements.find(element => element.id === id);
+  }
+
+  function deleteElement(id) {
+    const template = currentTemplate();
+    if (!template) return;
+    const element = findElement(id);
+    if (!element) return;
+
+    template.elements = template.elements.filter(item => item.id !== id);
+    selectedElementId = null;
+    dragState = null;
+    renderCanvas();
+    renderProperties();
+    scheduleTemplateSave();
+    showStatus(`Deleted ${getLayerLabel(element)}.`);
   }
 
   function openTextEditor(element) {
