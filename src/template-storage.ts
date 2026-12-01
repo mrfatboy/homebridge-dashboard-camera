@@ -106,8 +106,8 @@ function validateElement(value: unknown): DashboardElement {
 
   if (value.type === 'weather'
     && isFiniteNumber(value.x) && isFiniteNumber(value.y)
-    && isFiniteNumber(value.width) && value.width >= 180 && value.width <= 1920
-    && isFiniteNumber(value.height) && value.height >= 130 && value.height <= 1080
+    && isFiniteNumber(value.width) && value.width >= 300 && value.width <= 1920
+    && isFiniteNumber(value.height) && value.height >= 180 && value.height <= 1080
     && (value.unit === 'fahrenheit' || value.unit === 'celsius')
     && isColor(value.color) && isColor(value.background)
     && typeof value.fontFamily === 'string' && value.fontFamily.length >= 1 && value.fontFamily.length <= 100) {
