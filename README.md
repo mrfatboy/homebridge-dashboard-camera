@@ -4,6 +4,14 @@ Create custom dashboard cameras in Homebridge and view them in Apple Home.
 
 Homebridge Dashboard Camera creates virtual HomeKit cameras that display dashboards instead of traditional camera footage. Design your own dashboard using text, icons, rectangles, circles, and lines, then display live information using variables.
 
+## Automatic Updates vs. User-Provided Data
+
+The dashboard automatically refreshes only its built-in **weather, date, and clock** elements. These use the Homebridge host's local date and time and the weather service; no API updates are needed for them.
+
+All other changing information displayed through dashboard variables must be supplied and updated by you using the plugin's HTTP API. You decide how often and how to send those updates. Common options include scheduled scripts running through **cron**, **HomeKit automations**, or other scripts, services, and automation platforms that can make HTTP requests.
+
+The plugin provides the API; you choose the automation method that best fits your setup. Static dashboard elements and layout are created and customized in the dashboard editor.
+
 ## Features
 
 - **Multiple dashboard cameras** – Create and manage independent dashboard cameras.
