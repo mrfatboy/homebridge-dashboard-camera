@@ -625,3 +625,33 @@
   cursor: not-allowed;
   opacity: 0.5;
 }
+
+
+.canvas-delete-button {
+  cursor: pointer;
+  pointer-events: all;
+}
+
+.canvas-delete-button-bg {
+  fill: #b42318;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.canvas-delete-icon {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.canvas-delete-button:hover .canvas-delete-button-bg,
+.canvas-delete-button:focus-visible .canvas-delete-button-bg {
+  fill: #8f1d14;
+}
+
+.canvas-delete-button:focus-visible {
+  outline: none;
+}
