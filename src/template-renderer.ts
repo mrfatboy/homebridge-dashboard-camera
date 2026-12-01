@@ -219,7 +219,10 @@ function renderIcon(element: IconElement): string {
 
 function formatClockTime(now: Date, format: ClockElement['format']): string {
   return now.toLocaleTimeString('en-US', {
-    hour: format === '12h' ? 'numeric' : '2-digit', minute: '2-digit', second: '2-digit', hour12: format === '12h',
+    hour: format === '12h' ? 'numeric' : '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: format === '12h' ? 'h12' : 'h23',
   });
 }
 
