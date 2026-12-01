@@ -7,7 +7,8 @@ Homebridge Dashboard Camera creates virtual HomeKit cameras that display dashboa
 ## Features
 
 - **Multiple dashboard cameras** – Create and manage independent dashboard cameras.
-- **Visual dashboard editor** – Add text, rectangles, and lines to create your dashboard.
+- **Visual dashboard editor** – Add text, icons, rectangles, and lines to create your dashboard.
+- **Curated icon gallery** – Search and browse bundled Lucide outline icons with visual previews.
 - **Customizable elements** – Change colors, fonts, sizes, alignment, and other properties.
 - **Automatic saving** – Dashboard changes are saved automatically.
 - **Variables** – Display changing information such as garage door status, temperature, or other values.
@@ -22,12 +23,19 @@ Open the Homebridge Dashboard Camera settings in Homebridge Config UI X to acces
 You can:
 
 1. Select a camera.
-2. Add text, rectangles, and lines.
-3. Customize the appearance of each element.
-4. Arrange elements using the layers panel.
-5. Add variables to display dynamic information.
+2. Add text, icons, rectangles, and lines.
+3. Choose icons from the searchable visual gallery.
+4. Customize element colors, sizes, and other properties.
+5. Arrange elements using the layers panel.
+6. Add variables to display dynamic information.
 
 Dashboard changes are saved automatically.
+
+### Icons
+
+The editor includes a curated collection of Lucide outline SVG icons. Open **Add Icon** to browse the visual gallery, search by icon name or related keyword, and filter by category. Icons are bundled locally, can be moved and resized on the canvas, and support custom colors and stroke thickness. Dynamic variable-based icon colors are not included in the initial release.
+
+The bundled Lucide icons are covered by the ISC License, with MIT attribution for icons derived from Feather. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for the complete notices.
 
 ## Example Dashboard
 
