@@ -24,6 +24,12 @@
   const addTextButton = document.getElementById('add-text');
   const addRectangleButton = document.getElementById('add-rectangle');
   const addLineButton = document.getElementById('add-line');
+  const addIconButton = document.getElementById('add-icon');
+  const iconPickerDialog = document.getElementById('icon-picker-dialog');
+  const iconSearchInput = document.getElementById('icon-search');
+  const iconCategorySelect = document.getElementById('icon-category');
+  const iconGallery = document.getElementById('icon-gallery');
+  const cancelIconPickerButton = document.getElementById('cancel-icon-picker');
   const textEditorDialog = document.getElementById('text-editor-dialog');
   const textEditorInput = document.getElementById('text-editor-input');
   const textEditorForm = document.getElementById('text-editor-form');
@@ -51,6 +57,8 @@
   const templates = new Map();
   const loadedCameraIds = new Set();
   const cameraVariables = new Map();
+  let iconDefinitions = [];
+  let iconPickerTargetId = null;
   let activeCameraId = '';
   let pluginConfigBlocks = [];
   let selectedElementId = null;
@@ -269,6 +277,10 @@
   }
 
   function elementBounds(element) {
+    if (element.type === 'icon') {
+      return { x: element.x, y: element.y, width: element.size, height: element.size };
+    }
+
     if (element.type === 'rectangle') {
       return {
         x: element.x,
@@ -316,6 +328,19 @@
         'pointer-events': 'all',
       });
       node.textContent = element.text;
+    } else if (element.type === 'icon') {
+      const definition = iconDefinitions.find(icon => icon.name === element.name);
+      node = createElement('g', {
+        transform: `translate(${element.x} ${element.y}) scale(${element.size / 24})`,
+        color: element.color,
+        stroke: element.color,
+        'stroke-width': element.strokeWidth,
+        fill: 'none',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'pointer-events': 'all',
+      });
+      if (definition) node.innerHTML = definition.body;
     } else if (element.type === 'rectangle') {
       node = createElement('rect', {
         x: element.x,
@@ -413,6 +438,10 @@
     if (element.type === 'text') {
       const text = element.text.trim();
       return text ? `Text: ${text}` : 'Text';
+    }
+    if (element.type === 'icon') {
+      const icon = iconDefinitions.find(item => item.name === element.name);
+      return `Icon: ${icon?.label || element.name}`;
     }
     return element.type === 'rectangle' ? 'Rectangle' : 'Line';
   }
@@ -521,7 +550,13 @@
             { key: 'strokeWidth', label: 'Border width', type: 'number', min: 0, max: 30 },
             { key: 'radius', label: 'Corner radius', type: 'number', min: 0, max: 100 },
           ]
-        : [
+        : element.type === 'icon'
+          ? [
+              { key: 'size', label: 'Icon size', type: 'number', min: 16, max: 240 },
+              { key: 'color', label: 'Icon color', type: 'color' },
+              { key: 'strokeWidth', label: 'Stroke thickness', type: 'number', min: 0.5, max: 8 },
+            ]
+          : [
             { key: 'color', label: 'Line color', type: 'color' },
             { key: 'strokeWidth', label: 'Line thickness', type: 'number', min: 1, max: 30 },
           ];
@@ -583,9 +618,18 @@
       label.appendChild(control);
       propertiesFields.appendChild(label);
     }
+
+    if (element.type === 'icon') {
+      const changeButton = document.createElement('button');
+      changeButton.type = 'button';
+      changeButton.className = 'btn btn-secondary';
+      changeButton.textContent = 'Change Icon';
+      changeButton.addEventListener('click', () => openIconPicker(element.id));
+      propertiesFields.appendChild(changeButton);
+    }
   }
 
-  function addElement(type) {
+  function addElement(type, iconName) {
     const template = currentTemplate();
     if (!template) {
       return;
@@ -604,6 +648,17 @@
         fontWeight: 'bold',
         color: '#ffffff',
         align: 'start',
+      };
+    } else if (type === 'icon') {
+      element = {
+        id: createId(),
+        type: 'icon',
+        x: 160,
+        y: 160,
+        name: iconName || 'house',
+        size: 96,
+        color: '#ffffff',
+        strokeWidth: 2,
       };
     } else if (type === 'rectangle') {
       element = {
@@ -640,6 +695,76 @@
     showStatus(`Added ${type}. Drag to move; drag the handle to resize.`);
   }
 
+  function renderIconGallery() {
+    const search = iconSearchInput.value.trim().toLowerCase();
+    const category = iconCategorySelect.value;
+    const matches = iconDefinitions.filter(icon =>
+      (!category || icon.category === category)
+      && (!search || `${icon.label} ${icon.name} ${icon.keywords} ${icon.category}`.toLowerCase().includes(search))
+    );
+    iconGallery.replaceChildren();
+    if (matches.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'icon-gallery-empty';
+      empty.textContent = 'No matching icons found.';
+      iconGallery.appendChild(empty);
+      return;
+    }
+    for (const icon of matches) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'icon-gallery-item';
+      button.title = icon.label;
+      const preview = createElement('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+      preview.innerHTML = icon.body;
+      const label = document.createElement('span');
+      label.textContent = icon.label;
+      button.append(preview, label);
+      button.addEventListener('click', () => {
+        if (iconPickerTargetId) {
+          const element = findElement(iconPickerTargetId);
+          if (element?.type === 'icon') {
+            element.name = icon.name;
+            selectedElementId = element.id;
+            renderCanvas();
+            renderProperties();
+            scheduleTemplateSave();
+            showStatus(`Changed icon to ${icon.label}.`);
+          }
+        } else {
+          addElement('icon', icon.name);
+        }
+        iconPickerDialog.close();
+        iconPickerTargetId = null;
+      });
+      iconGallery.appendChild(button);
+    }
+  }
+
+  async function loadIconCatalog() {
+    const response = await fetch('icons.json');
+    if (!response.ok) throw new Error('Could not load the bundled icon collection.');
+    const icons = await response.json();
+    if (!Array.isArray(icons) || icons.length === 0) throw new Error('The bundled icon collection is empty.');
+    iconDefinitions = icons.filter(icon => typeof icon.name === 'string'
+      && typeof icon.label === 'string' && typeof icon.category === 'string'
+      && typeof icon.body === 'string' && /<(path|circle|line|polyline|polygon|rect|ellipse)\\b/.test(icon.body));
+    const categories = [...new Set(iconDefinitions.map(icon => icon.category))].sort();
+    for (const category of categories) iconCategorySelect.add(new Option(category, category));
+    renderIconGallery();
+    addIconButton.disabled = iconDefinitions.length === 0 || !activeCameraId;
+  }
+
+  function openIconPicker(targetId = null) {
+    if (iconDefinitions.length === 0) return;
+    iconPickerTargetId = targetId;
+    iconSearchInput.value = '';
+    iconCategorySelect.value = '';
+    renderIconGallery();
+    iconPickerDialog.showModal();
+    iconSearchInput.focus();
+  }
+
   function canvasPoint(event) {
     const matrix = canvas.getScreenCTM();
     if (!matrix) {
@@ -672,7 +797,8 @@
     }
 
     const target = event.target;
-    const clickedElementId = target.dataset.elementId || null;
+    const elementNode = target.closest?.('[data-element-id]');
+    const clickedElementId = elementNode?.dataset.elementId || target.dataset.elementId || null;
     const clickedElement = clickedElementId ? findElement(clickedElementId) : null;
 
     // Track consecutive presses on the same text element. Selection rendering
@@ -695,7 +821,7 @@
     }
 
     const point = canvasPoint(event);
-    const isResize = target.dataset.role === 'resize';
+    const isResize = target.dataset.role === 'resize' || Boolean(target.closest?.('[data-role="resize"]'));
     const elementId = isResize
       ? selectedElementId
       : clickedElementId;
@@ -757,6 +883,8 @@
       element.height = Math.max(20, Math.min(HEIGHT - element.y, original.height + dy));
     } else if (element.type === 'text') {
       element.fontSize = Math.max(12, Math.min(240, original.fontSize + dy));
+    } else if (element.type === 'icon') {
+      element.size = Math.max(16, Math.min(240, original.size + Math.max(dx, dy)));
     } else if (element.type === 'line') {
       element.x2 = Math.max(0, Math.min(WIDTH, original.x2 + dx));
       element.y2 = Math.max(0, Math.min(HEIGHT, original.y2 + dy));
@@ -1048,6 +1176,7 @@
     if (!cameraId) {
       activeCameraLabel.textContent = 'No camera selected';
       addTextButton.disabled = true;
+      addIconButton.disabled = true;
       addRectangleButton.disabled = true;
       addLineButton.disabled = true;
       addVariableButton.disabled = true;
@@ -1070,6 +1199,7 @@
     renderVariables();
     loadVariables(cameraId);
     addTextButton.disabled = true;
+    addIconButton.disabled = true;
     addRectangleButton.disabled = true;
     addLineButton.disabled = true;
     renderCanvas();
@@ -1077,12 +1207,20 @@
     loadTemplate(cameraId).then(loaded => {
       if (activeCameraId !== cameraId) return;
       addTextButton.disabled = !loaded;
+      addIconButton.disabled = !loaded || iconDefinitions.length === 0;
       addRectangleButton.disabled = !loaded;
       addLineButton.disabled = !loaded;
     });
   }
 
   async function initializeEditor() {
+    try {
+      await loadIconCatalog();
+    } catch (error) {
+      showError(error.message || 'Could not load dashboard icons.');
+      addIconButton.disabled = true;
+    }
+
     if (!window.homebridge || typeof window.homebridge.getPluginConfig !== 'function') {
       cameraSelect.replaceChildren(new Option('Homebridge UI API unavailable', ''));
       showError('Unable to load camera configuration from Homebridge.');
@@ -1240,6 +1378,13 @@
 
   cancelTextEditButton.addEventListener('click', () => textEditorDialog.close());
   addTextButton.addEventListener('click', () => addElement('text'));
+  addIconButton.addEventListener('click', () => openIconPicker());
+  iconSearchInput.addEventListener('input', renderIconGallery);
+  iconCategorySelect.addEventListener('change', renderIconGallery);
+  cancelIconPickerButton.addEventListener('click', () => {
+    iconPickerDialog.close();
+    iconPickerTargetId = null;
+  });
   addRectangleButton.addEventListener('click', () => addElement('rectangle'));
   addLineButton.addEventListener('click', () => addElement('line'));
   window.addEventListener('pagehide', flushPendingTemplateSaves);
