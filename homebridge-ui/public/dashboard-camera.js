@@ -355,9 +355,9 @@
       const rect = createElement('rect', { x: element.x, y: element.y, width: element.width, height: element.height, rx: 24, fill: element.background });
       const heading = createElement('text', { x: element.x + 24, y: element.y + 76, fill: element.color, 'font-family': element.fontFamily, 'font-size': 68, 'font-weight': 'bold' });
       heading.textContent = element.unit === 'fahrenheit' ? '72°F' : '22°C';
-      const condition = createElement('text', { x: element.x + 24, y: element.y + 120, fill: element.color, 'font-family': element.fontFamily, 'font-size': 39 });
+      const condition = createElement('text', { x: element.x + 24, y: element.y + 120, fill: element.color, 'font-family': element.fontFamily, 'font-size': 78 });
       condition.textContent = 'Sunny';
-      const forecast = createElement('text', { x: element.x + 24, y: element.y + element.height - 30, fill: element.color, 'font-family': element.fontFamily, 'font-size': 30 });
+      const forecast = createElement('text', { x: element.x + 24, y: element.y + element.height - 30, fill: element.color, 'font-family': element.fontFamily, 'font-size': 60 });
       forecast.textContent = element.unit === 'fahrenheit' ? 'Today  High 76°F   Low 54°F' : 'Today  High 24°C   Low 12°C';
       node.append(rect, heading, condition, forecast);
     } else if (element.type === 'icon') {
