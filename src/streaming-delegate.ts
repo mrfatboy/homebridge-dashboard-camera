@@ -44,6 +44,8 @@ interface ActiveSession {
   storageSignature: string;
   hasClock: boolean;
   lastClockSecond: number;
+  hasDate: boolean;
+  lastDateKey: string;
   frameTimer?: ReturnType<typeof setInterval>;
   refreshTimer?: ReturnType<typeof setInterval>;
   refreshing: boolean;
@@ -177,10 +179,13 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
       active.refreshing = true;
       void (async () => {
         const signature = await this.getStorageSignature();
-        const currentSecond = Math.floor(Date.now() / 1000);
+        const currentTime = new Date();
+        const currentSecond = Math.floor(currentTime.getTime() / 1000);
+        const currentDateKey = String(currentTime.getFullYear()) + '-' + currentTime.getMonth() + '-' + currentTime.getDate();
         const storageChanged = signature !== active.storageSignature;
         const clockChanged = active.hasClock && currentSecond !== active.lastClockSecond;
-        if (!storageChanged && !clockChanged) return;
+        const dateChanged = active.hasDate && currentDateKey !== active.lastDateKey;
+        if (!storageChanged && !clockChanged && !dateChanged) return;
 
         const [template, variables] = await Promise.all([
           loadDashboardTemplate(this.templateFile, this.cameraId),
@@ -193,6 +198,8 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
           active.storageSignature = signature;
           active.hasClock = template.elements.some(element => element.type === 'clock');
           active.lastClockSecond = Math.floor(now.getTime() / 1000);
+          active.hasDate = template.elements.some(element => element.type === 'date');
+          active.lastDateKey = String(now.getFullYear()) + '-' + now.getMonth() + '-' + now.getDate();
         }
       })()
         .catch(error => {
@@ -280,6 +287,8 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         storageSignature,
         hasClock: template.elements.some(element => element.type === 'clock'),
         lastClockSecond: Math.floor(streamStartTime.getTime() / 1000),
+        hasDate: template.elements.some(element => element.type === 'date'),
+        lastDateKey: String(streamStartTime.getFullYear()) + '-' + streamStartTime.getMonth() + '-' + streamStartTime.getDate(),
         refreshing: false,
         waitingForDrain: false,
       };
