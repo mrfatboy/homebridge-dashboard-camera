@@ -292,7 +292,7 @@
 
 .layer-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto auto;
   align-items: center;
   gap: 6px;
   padding: 5px;
@@ -332,15 +332,31 @@
   opacity: 0.4;
 }
 
+.layer-copy-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+}
+
+.layer-copy-icon {
+  display: block;
+  flex: none;
+}
+
 @media (max-width: 420px) {
   .layer-row {
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto auto auto;
     gap: 4px;
   }
 
   .layer-action {
     min-width: 34px;
     padding: 4px 6px;
+  }
+
+  .layer-copy-action {
+    min-width: 34px;
   }
 }
 
