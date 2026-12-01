@@ -1049,6 +1049,7 @@
     iconCategorySelect.value = '';
     renderIconGallery();
     iconPickerDialog.showModal();
+    centerDialogInViewport(iconPickerDialog);
     iconSearchInput.focus();
   }
 
@@ -1131,11 +1132,33 @@
     showStatus(`Deleted ${getLayerLabel(element)}.`);
   }
 
+  function centerDialogInViewport(dialog) {
+    const viewport = window.visualViewport;
+    const viewportLeft = viewport?.offsetLeft || 0;
+    const viewportTop = viewport?.offsetTop || 0;
+    const viewportWidth = viewport?.width || document.documentElement.clientWidth;
+    const viewportHeight = viewport?.height || document.documentElement.clientHeight;
+
+    dialog.style.left = '0';
+    dialog.style.top = '0';
+    dialog.style.right = 'auto';
+    dialog.style.bottom = 'auto';
+
+    const dialogRect = dialog.getBoundingClientRect();
+    const margin = 16;
+    const left = viewportLeft + Math.max(margin, (viewportWidth - dialogRect.width) / 2);
+    const top = viewportTop + Math.max(margin, (viewportHeight - dialogRect.height) / 2);
+
+    dialog.style.left = `${left}px`;
+    dialog.style.top = `${top}px`;
+  }
+
   function openTextEditor(element) {
     selectedElementId = element.id;
     textEditorInput.value = element.text;
     renderCanvas();
     textEditorDialog.showModal();
+    centerDialogInViewport(textEditorDialog);
     textEditorInput.focus();
     textEditorInput.select();
   }
