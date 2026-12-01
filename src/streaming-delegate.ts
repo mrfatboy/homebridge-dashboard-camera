@@ -249,7 +249,9 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         this.variableStore.get(this.cameraId),
       ]);
       const streamStartTime = new Date();
-      const hasWeather = template.elements.some(element => element.type === 'weather');\n      const weather = hasWeather ? await getWeatherSnapshot(path.join(this.storageDirectory, 'weather-location.json')) : undefined;\n      const image = await renderTemplateSnapshot(template, video.width, video.height, variables, streamStartTime, weather);
+      const hasWeather = template.elements.some(element => element.type === 'weather');
+      const weather = hasWeather ? await getWeatherSnapshot(path.join(this.storageDirectory, 'weather-location.json')) : undefined;
+      const image = await renderTemplateSnapshot(template, video.width, video.height, variables, streamStartTime, weather);
       if (this.pendingSessions.get(request.sessionID) !== session) {
         return;
       }
