@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 export interface DashboardIconDefinition {
   name: string;
@@ -9,7 +10,7 @@ export interface DashboardIconDefinition {
 }
 
 const iconDefinitions = JSON.parse(
-  readFileSync(new URL('../homebridge-ui/public/icons.json', import.meta.url), 'utf8'),
+  readFileSync(join(__dirname, '../homebridge-ui/public/icons.json'), 'utf8'),
 ) as DashboardIconDefinition[];
 
 export const DASHBOARD_ICONS = new Map(
