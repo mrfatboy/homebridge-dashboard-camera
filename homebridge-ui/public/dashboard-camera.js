@@ -1019,7 +1019,7 @@
     } else if (element.type === 'rectangle') {
       element.width = Math.max(20, Math.min(WIDTH - element.x, original.width + dx));
       element.height = Math.max(20, Math.min(HEIGHT - element.y, original.height + dy));
-    } else if (element.type === 'text' || element.type === 'clock') {
+    } else if (element.type === 'text' || element.type === 'clock' || element.type === 'date') {
       element.fontSize = Math.max(12, Math.min(240, original.fontSize + dy));
     } else if (element.type === 'icon') {
       element.size = Math.max(16, Math.min(240, original.size + Math.max(dx, dy)));
