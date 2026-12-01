@@ -1073,8 +1073,8 @@
     if (!element) return false;
 
     const bounds = elementBounds(element);
-    const moveX = Math.max(-bounds.x, Math.min(dx, WIDTH - bounds.x - bounds.width));
-    const moveY = Math.max(-bounds.y, Math.min(dy, HEIGHT - bounds.y - bounds.height));
+    const moveX = dx === 0 ? 0 : Math.max(-bounds.x, Math.min(dx, WIDTH - bounds.x - bounds.width));
+    const moveY = dy === 0 ? 0 : Math.max(-bounds.y, Math.min(dy, HEIGHT - bounds.y - bounds.height));
 
     if (moveX === 0 && moveY === 0) return false;
 
