@@ -115,6 +115,17 @@ const { randomUUID } = require('node:crypto');
           format: item.format, fontFamily: item.fontFamily,
           fontSize: boundedNumber(item.fontSize, 12, 240, 'clock.fontSize'), fontWeight: item.fontWeight,
           color: validColor(item.color, 'clock.color'), align: item.align, visible });
+      } else if (item.type === 'weather') {
+        if (!['fahrenheit', 'celsius'].includes(item.unit)
+          || typeof item.fontFamily !== 'string' || item.fontFamily.length < 1 || item.fontFamily.length > 100) {
+          invalid('The template contains invalid weather element properties.');
+        }
+        template.elements.push({ id: item.id, type: 'weather',
+          x: boundedNumber(item.x, 0, 1920, 'weather.x'), y: boundedNumber(item.y, 0, 1080, 'weather.y'),
+          width: boundedNumber(item.width, 180, 1920, 'weather.width'),
+          height: boundedNumber(item.height, 130, 1080, 'weather.height'),
+          unit: item.unit, color: validColor(item.color, 'weather.color'),
+          background: validColor(item.background, 'weather.background'), fontFamily: item.fontFamily, visible });
       } else if (item.type === 'date') {
         if (!['long', 'short', 'numeric', 'weekday'].includes(item.format)
           || typeof item.fontFamily !== 'string' || item.fontFamily.length < 1 || item.fontFamily.length > 100
@@ -169,16 +180,52 @@ const { randomUUID } = require('node:crypto');
         'homebridge-dashboard-camera',
         'templates.json',
       );
-      this.variableStorageFile = path.join(
+      this.weatherLocationFile = path.join(\n        this.homebridgeStoragePath,\n        'homebridge-dashboard-camera',\n        'weather-location.json',\n      );\n      this.variableStorageFile = path.join(
         this.homebridgeStoragePath,
         'homebridge-dashboard-camera',
         'variables.json',
       );
-      this.onRequest('/load-template', this.handleLoadTemplate.bind(this));
+      this.onRequest('/load-template', this.handleLoadTemplate.bind(this));\n      this.onRequest('/save-weather-location', this.handleSaveWeatherLocation.bind(this));\n      this.onRequest('/load-weather-location', this.handleLoadWeatherLocation.bind(this));
       this.onRequest('/save-template', this.handleSaveTemplate.bind(this));
       this.onRequest('/load-variables', this.handleLoadVariables.bind(this));
       this.onRequest('/save-variables', this.handleSaveVariables.bind(this));
       this.ready();
+    }
+
+    async handleLoadWeatherLocation() {
+      try {
+        const location = JSON.parse(await fs.readFile(this.weatherLocationFile, 'utf8'));
+        if (typeof location.latitude !== 'number' || !Number.isFinite(location.latitude)
+          || location.latitude < -90 || location.latitude > 90
+          || typeof location.longitude !== 'number' || !Number.isFinite(location.longitude)
+          || location.longitude < -180 || location.longitude > 180) return { saved: false };
+        return { saved: true };
+      } catch (error) {
+        if (error.code === 'ENOENT') return { saved: false };
+        throw new Error('Could not read the saved weather location.');
+      }
+    }
+
+    async handleSaveWeatherLocation(payload) {
+      const latitude = payload?.latitude;
+      const longitude = payload?.longitude;
+      if (typeof latitude !== 'number' || !Number.isFinite(latitude) || latitude < -90 || latitude > 90
+        || typeof longitude !== 'number' || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+        invalid('The browser did not provide valid location coordinates.');
+      }
+      const directory = path.dirname(this.weatherLocationFile);
+      await fs.mkdir(directory, { recursive: true, mode: 0o700 });
+      const temporaryFile = `${this.weatherLocationFile}.${process.pid}.${randomUUID()}.tmp`;
+      try {
+        await fs.writeFile(temporaryFile, JSON.stringify({ latitude, longitude }) + '\\n', {
+          encoding: 'utf8', mode: 0o600, flag: 'wx',
+        });
+        await fs.rename(temporaryFile, this.weatherLocationFile);
+      } catch {
+        await fs.rm(temporaryFile, { force: true }).catch(() => {});
+        throw new Error('Could not save the weather location. Check Homebridge storage permissions.');
+      }
+      return { saved: true };
     }
 
     async readStore() {
