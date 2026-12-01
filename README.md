@@ -71,7 +71,7 @@ The bundled Lucide icons are covered by the ISC License, with MIT attribution fo
 
 The following example shows how you can arrange text, rectangles, circles, and lines to create a useful home dashboard. The sample values are illustrative; replace them with your own variables.
 
-![Example Homebridge dashboard](assets/dashboard-example.svg)
+![Example Homebridge dashboard](assets/dashboard-example.jpg)
 
 This example is composed of the editor's supported text, rectangle, circle, and line elements. It does not use image elements.
 
