@@ -3,9 +3,12 @@ import sharp from 'sharp';
 
 import { resolveDashboardText, type DashboardVariables } from './variable-engine.js';
 
+import { DASHBOARD_ICONS } from './icon-catalog.js';
+
 import type {
   DashboardElement,
   DashboardTemplate,
+  IconElement,
   LineElement,
   RectangleElement,
   TextElement,
@@ -182,6 +185,23 @@ function renderLine(element: LineElement): string {
   ].join('');
 }
 
+function renderIcon(element: IconElement): string {
+  const definition = DASHBOARD_ICONS.get(element.name);
+  if (!definition) return '';
+  const size = Math.max(1, Math.min(240, safeNumber(element.size, 96)));
+  const scale = size / 24;
+  return [
+    '<g',
+    ` transform="translate(${safeNumber(element.x)} ${safeNumber(element.y)}) scale(${scale})"`,
+    ` color="${safeColor(element.color, '#ffffff')}"`,
+    ` stroke="${safeColor(element.color, '#ffffff')}"`,
+    ` stroke-width="${Math.max(0.5, Math.min(8, safeNumber(element.strokeWidth, 2)))}"`,
+    ' fill="none" stroke-linecap="round" stroke-linejoin="round">',
+    definition.body,
+    '</g>',
+  ].join('');
+}
+
 function renderElement(element: DashboardElement, variables: DashboardVariables): string {
   switch (element.type) {
     case 'text':
@@ -190,6 +210,8 @@ function renderElement(element: DashboardElement, variables: DashboardVariables)
       return renderRectangle(element);
     case 'line':
       return renderLine(element);
+    case 'icon':
+      return renderIcon(element);
   }
 }
 
