@@ -46,6 +46,8 @@ interface ActiveSession {
   lastClockSecond: number;
   hasDate: boolean;
   lastDateKey: string;
+  hasWeather: boolean;
+  lastWeatherRefresh: number;
   frameTimer?: ReturnType<typeof setInterval>;
   refreshTimer?: ReturnType<typeof setInterval>;
   refreshing: boolean;
@@ -106,7 +108,9 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         loadDashboardTemplate(this.templateFile, this.cameraId),
         this.variableStore.get(this.cameraId),
       ]);
-      return renderTemplateSnapshot(template, width, height, variables);
+      const hasWeather = template.elements.some(element => element.type === 'weather');
+      const weather = hasWeather ? await getWeatherSnapshot(path.join(this.storageDirectory, 'weather-location.json')) : undefined;
+      return renderTemplateSnapshot(template, width, height, variables, new Date(), weather);
     })()
       .then(buffer => callback(undefined, buffer))
       .catch(error => callback(error instanceof Error ? error : new Error(String(error))));
@@ -185,14 +189,17 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         const storageChanged = signature !== active.storageSignature;
         const clockChanged = active.hasClock && currentSecond !== active.lastClockSecond;
         const dateChanged = active.hasDate && currentDateKey !== active.lastDateKey;
-        if (!storageChanged && !clockChanged && !dateChanged) return;
+        const weatherChanged = active.hasWeather && Date.now() - active.lastWeatherRefresh >= 15 * 60 * 1000;
+        if (!storageChanged && !clockChanged && !dateChanged && !weatherChanged) return;
 
         const [template, variables] = await Promise.all([
           loadDashboardTemplate(this.templateFile, this.cameraId),
           this.variableStore.get(this.cameraId),
         ]);
         const now = new Date();
-        const frame = await renderTemplateSnapshot(template, active.width, active.height, variables, now);
+        const hasWeather = template.elements.some(element => element.type === 'weather');
+        const weather = hasWeather ? await getWeatherSnapshot(path.join(this.storageDirectory, 'weather-location.json')) : undefined;
+        const frame = await renderTemplateSnapshot(template, active.width, active.height, variables, now, weather);
         if (currentSession()) {
           active.currentFrame = frame;
           active.storageSignature = signature;
@@ -200,6 +207,8 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
           active.lastClockSecond = Math.floor(now.getTime() / 1000);
           active.hasDate = template.elements.some(element => element.type === 'date');
           active.lastDateKey = String(now.getFullYear()) + '-' + now.getMonth() + '-' + now.getDate();
+          active.hasWeather = hasWeather;
+          if (weatherChanged || storageChanged) active.lastWeatherRefresh = Date.now();
         }
       })()
         .catch(error => {
@@ -289,6 +298,8 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         lastClockSecond: Math.floor(streamStartTime.getTime() / 1000),
         hasDate: template.elements.some(element => element.type === 'date'),
         lastDateKey: String(streamStartTime.getFullYear()) + '-' + streamStartTime.getMonth() + '-' + streamStartTime.getDate(),
+        hasWeather,
+        lastWeatherRefresh: Date.now(),
         refreshing: false,
         waitingForDrain: false,
       };
