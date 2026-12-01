@@ -122,6 +122,35 @@ test('dashboard SVG renderer formats digital clocks from the supplied system tim
   assert.ok(svg.includes(now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })));
 });
 
+test('dashboard SVG renderer formats dates in all supported formats using the supplied system date', () => {
+  const now = new Date('2026-12-01T17:04:09Z');
+  const formats = ['long', 'short', 'numeric', 'weekday'];
+  const svg = renderTemplateSvg(createTemplate(formats.map((format, index) => ({
+    id: 'date-' + format, type: 'date', x: 100, y: 120 + index * 80, format,
+    fontFamily: 'Arial', fontSize: 48, fontWeight: 'bold', color: '#ffffff', align: 'start',
+  }))), {}, now);
+  assert.ok(svg.includes(now.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })));
+  assert.ok(svg.includes(now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })));
+  assert.ok(svg.includes(now.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })));
+  assert.ok(svg.includes(now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })));
+});
+
+test('dashboard SVG renderer omits hidden dates', () => {
+  const svg = renderTemplateSvg(createTemplate([{ id: 'hidden-date', type: 'date', x: 100, y: 120, format: 'long', fontFamily: 'Arial', fontSize: 48, fontWeight: 'bold', color: '#ffffff', align: 'start', visible: false }]), {}, new Date('2026-12-01T17:04:09Z'));
+  assert.doesNotMatch(svg, /December 1, 2026/);
+});
+
+test('saved dashboard templates preserve date settings', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'dashboard-camera-date-'));
+  const storageFile = path.join(directory, 'templates.json');
+  const date = { id: 'saved-date', type: 'date', x: 320, y: 240, format: 'weekday', fontFamily: 'Arial', fontSize: 48, fontWeight: 'bold', color: '#aabbcc', align: 'middle', visible: true };
+  try {
+    await fs.writeFile(storageFile, JSON.stringify({ version: 1, cameras: { TestCamera: { background: '#18212f', elements: [date] } } }));
+    const template = await loadDashboardTemplate(storageFile, 'TestCamera');
+    assert.deepEqual(template.elements[0], date);
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
+
 test('dashboard SVG renderer omits hidden digital clocks', () => {
   const svg = renderTemplateSvg(createTemplate([{ id: 'hidden-clock', type: 'clock', x: 100, y: 120, format: '24h', fontFamily: 'Arial', fontSize: 72, fontWeight: 'bold', color: '#ffffff', align: 'start', visible: false }]), {}, new Date('2026-12-01T17:04:09Z'));
   assert.doesNotMatch(svg, /17:04:09/);
