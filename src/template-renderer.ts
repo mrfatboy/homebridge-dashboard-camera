@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { resolveDashboardText, type DashboardVariables } from './variable-engine.js';
 
 import { DASHBOARD_ICONS } from './icon-catalog.js';
+import type { WeatherSnapshot } from './weather-service.js';
 
 import type {
   DashboardElement,
@@ -11,6 +12,7 @@ import type {
   CircleElement,
   ClockElement,
   DateElement,
+  WeatherElement,
   IconElement,
   LineElement,
   RectangleElement,
@@ -238,7 +240,38 @@ function formatDashboardDate(now: Date, format: DateElement['format']): string {
   return now.toLocaleDateString('en-US', options);
 }
 
-function renderElement(element: DashboardElement, variables: DashboardVariables, now: Date): string {
+function renderWeather(element: WeatherElement, weather: WeatherSnapshot | undefined): string {
+  const x = safeNumber(element.x);
+  const y = safeNumber(element.y);
+  const width = Math.max(180, safeNumber(element.width, 520));
+  const height = Math.max(130, safeNumber(element.height, 260));
+  const background = safeColor(element.background, '#26364a');
+  const color = safeColor(element.color, '#ffffff');
+  const text = (value: string, tx: number, ty: number, size: number, weight = 'normal') =>
+    `<text x="${tx}" y="${ty}" fill="${color}" font-family="${escapeXml(element.fontFamily || DEFAULT_FONT)}" font-size="${size}" font-weight="${weight}">${escapeXml(value)}</text>`;
+  const rect = `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="24" fill="${background}"/>`;
+  if (!weather || weather.status === 'location-unavailable') {
+    return rect + text('Weather location unavailable', x + 24, y + 48, 24, 'bold')
+      + text('Allow location access in the dashboard editor', x + 24, y + 88, 17);
+  }
+  if (weather.status !== 'ready' || weather.temperatureC === undefined) {
+    return rect + text(weather.description || 'Weather unavailable', x + 24, y + 52, 26, 'bold')
+      + text('Check your internet connection or location settings', x + 24, y + 92, 16);
+  }
+  const convert = (value: number) => element.unit === 'fahrenheit' ? value * 9 / 5 + 32 : value;
+  const suffix = element.unit === 'fahrenheit' ? '°F' : '°C';
+  const temperature = `${Math.round(convert(weather.temperatureC))}${suffix}`;
+  const high = weather.highC === undefined ? '--' : `${Math.round(convert(weather.highC))}${suffix}`;
+  const low = weather.lowC === undefined ? '--' : `${Math.round(convert(weather.lowC))}${suffix}`;
+  const updated = weather.updatedAt ? `Updated ${new Date(weather.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
+  return rect
+    + text(temperature, x + 24, y + 76, Math.min(76, height * 0.31), 'bold')
+    + text(weather.description, x + 24, y + 112, Math.min(27, height * 0.12), 'bold')
+    + text(`Today  High ${high}   Low ${low}`, x + 24, y + height - 38, Math.min(20, height * 0.09))
+    + text(updated, x + width - 145, y + height - 14, 12);
+}
+
+function renderElement(element: DashboardElement, variables: DashboardVariables, now: Date, weather?: WeatherSnapshot): string {
   switch (element.type) {
     case 'text':
       return renderText(element, variables);
@@ -254,6 +287,8 @@ function renderElement(element: DashboardElement, variables: DashboardVariables,
       return renderText({ ...element, type: 'text', text: formatClockTime(now, element.format) }, variables);
     case 'date':
       return renderText({ ...element, type: 'text', text: formatDashboardDate(now, element.format) }, variables);
+    case 'weather':
+      return renderWeather(element, weather);
   }
 }
 
@@ -261,11 +296,12 @@ export function renderTemplateSvg(
   template: DashboardTemplate,
   variables: DashboardVariables = {},
   now: Date = new Date(),
+  weather?: WeatherSnapshot,
 ): string {
   const background = safeColor(template.background, '#18212f');
   const elements = template.elements
     .filter(element => element.visible !== false)
-    .map(element => renderElement(element, variables, now))
+    .map(element => renderElement(element, variables, now, weather))
     .join('');
   return [
     '<svg xmlns="http://www.w3.org/2000/svg"',
@@ -283,10 +319,11 @@ export async function renderTemplateSnapshot(
   height: number,
   variables: DashboardVariables = {},
   now: Date = new Date(),
+  weather?: WeatherSnapshot,
 ): Promise<Buffer> {
   const outputWidth = Math.max(1, Math.min(1920, Math.floor(safeNumber(width, 1920))));
   const outputHeight = Math.max(1, Math.min(1080, Math.floor(safeNumber(height, 1080))));
-  const svg = Buffer.from(renderTemplateSvg(template, variables, now));
+  const svg = Buffer.from(renderTemplateSvg(template, variables, now, weather));
 
   return sharp(svg)
     .resize(outputWidth, outputHeight, { fit: 'fill' })
