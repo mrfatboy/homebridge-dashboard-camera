@@ -33,7 +33,7 @@ Dashboard changes are saved automatically.
 
 ### Digital clock
 
-Use **ADD CLOCK** to add a digital clock to the canvas. Select **12 hour** or **24 hour** from the adjacent dropdown. The clock uses the Homebridge host's system time and timezone, and active HomeKit streams update it every second. Move, resize, hide, reorder, and customize its appearance using the canvas and Element Properties.
+Use the **ADD CLOCK** dropdown to add a digital clock in **12 Hour** or **24 Hour** format. The clock uses the Homebridge host's system time and timezone, and active HomeKit streams update it every second. Move, resize, hide, reorder, and customize its appearance using the canvas and Element Properties.
 
 ### Icons
 

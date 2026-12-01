@@ -27,7 +27,6 @@
   const addLineButton = document.getElementById('add-line');
   const addIconButton = document.getElementById('add-icon');
   const addClockButton = document.getElementById('add-clock');
-  const clockFormatSelect = document.getElementById('clock-format');
   const iconPickerDialog = document.getElementById('icon-picker-dialog');
   const iconSearchInput = document.getElementById('icon-search');
   const iconCategorySelect = document.getElementById('icon-category');
@@ -664,7 +663,7 @@
     }
   }
 
-  function addElement(type, iconName) {
+  function addElement(type, iconName, clockFormat) {
     const template = currentTemplate();
     if (!template) {
       return;
@@ -697,7 +696,7 @@
       };
     } else if (type === 'clock') {
       element = { id: createId(), type: 'clock', x: 160, y: 180,
-        format: clockFormatSelect.value === '24h' ? '24h' : '12h', fontFamily: 'Arial, sans-serif',
+        format: clockFormat === '24h' ? '24h' : '12h', fontFamily: 'Arial, sans-serif',
         fontSize: 72, fontWeight: 'bold', color: '#ffffff', align: 'start' };
     } else if (type === 'circle') {
       element = {
@@ -1229,7 +1228,6 @@
       activeCameraLabel.textContent = 'No camera selected';
       addTextButton.disabled = true;
       addClockButton.disabled = true;
-      clockFormatSelect.disabled = true;
       addIconButton.disabled = true;
       addRectangleButton.disabled = true;
       addCircleButton.disabled = true;
@@ -1255,7 +1253,6 @@
     loadVariables(cameraId);
     addTextButton.disabled = true;
     addClockButton.disabled = true;
-    clockFormatSelect.disabled = true;
     addIconButton.disabled = true;
     addRectangleButton.disabled = true;
     addCircleButton.disabled = true;
@@ -1266,7 +1263,6 @@
       if (activeCameraId !== cameraId) return;
       addTextButton.disabled = !loaded;
       addClockButton.disabled = !loaded;
-      clockFormatSelect.disabled = !loaded;
       addIconButton.disabled = !loaded || iconDefinitions.length === 0;
       addRectangleButton.disabled = !loaded;
       addCircleButton.disabled = !loaded;
@@ -1439,7 +1435,11 @@
 
   cancelTextEditButton.addEventListener('click', () => textEditorDialog.close());
   addTextButton.addEventListener('click', () => addElement('text'));
-  addClockButton.addEventListener('click', () => addElement('clock'));
+  addClockButton.addEventListener('change', () => {
+    if (addClockButton.value !== '12h' && addClockButton.value !== '24h') return;
+    addElement('clock', undefined, addClockButton.value);
+    addClockButton.value = '';
+  });
   addIconButton.addEventListener('click', () => openIconPicker());
   iconSearchInput.addEventListener('input', renderIconGallery);
   iconCategorySelect.addEventListener('change', renderIconGallery);
