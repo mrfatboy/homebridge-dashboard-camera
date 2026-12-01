@@ -270,12 +270,12 @@ function renderWeather(element: WeatherElement, weather: WeatherSnapshot | undef
   return rect + icon
     + text(temperature, x + 24, y + 76, Math.min(76, height * 0.31), 'bold')
     + text(weather.description, x + 24, y + 112, Math.min(40.5, height * 0.18), 'bold')
-    + text('High', x + 24, y + height - 70, Math.min(60, height * 0.27, width * 0.105))
-    + text(high.replace(suffix, ''), x + 260, y + height - 70, Math.min(60, height * 0.27, width * 0.105), 'normal', 'end')
-    + text(suffix, x + 270, y + height - 70, Math.min(60, height * 0.27, width * 0.105))
-    + text('Low', x + 24, y + height - 20, Math.min(60, height * 0.27, width * 0.105))
-    + text(low.replace(suffix, ''), x + 260, y + height - 20, Math.min(60, height * 0.27, width * 0.105), 'normal', 'end')
-    + text(suffix, x + 270, y + height - 20, Math.min(60, height * 0.27, width * 0.105))
+    + text('High', x + 24, y + height - 90, Math.min(60, height * 0.27, width * 0.105))
+    + text(high.replace(suffix, ''), x + 260, y + height - 90, Math.min(60, height * 0.27, width * 0.105), 'normal', 'end')
+    + text(suffix, x + 270, y + height - 90, Math.min(60, height * 0.27, width * 0.105))
+    + text('Low', x + 24, y + height - 40, Math.min(60, height * 0.27, width * 0.105))
+    + text(low.replace(suffix, ''), x + 260, y + height - 40, Math.min(60, height * 0.27, width * 0.105), 'normal', 'end')
+    + text(suffix, x + 270, y + height - 40, Math.min(60, height * 0.27, width * 0.105))
     + text(updated, x + width - 145, y + height - 14, 18);
 }
 
