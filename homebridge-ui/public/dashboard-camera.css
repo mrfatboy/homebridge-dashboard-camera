@@ -292,7 +292,7 @@
 
 .layer-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 6px;
   padding: 5px;
@@ -332,12 +332,7 @@
   opacity: 0.4;
 }
 
-.layer-copy-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 42px;
-}
+
 
 .layer-copy-icon {
   display: block;
@@ -346,7 +341,7 @@
 
 @media (max-width: 420px) {
   .layer-row {
-    grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
     gap: 4px;
   }
 
@@ -642,6 +637,32 @@
   opacity: 0.5;
 }
 
+
+.canvas-copy-button {
+  cursor: pointer;
+}
+
+.canvas-copy-button-bg {
+  fill: var(--bs-body-bg, #fff);
+  stroke: var(--bs-primary, #0d6efd);
+  stroke-width: 2;
+}
+
+.canvas-copy-icon {
+  fill: none;
+  stroke: var(--bs-primary, #0d6efd);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.canvas-copy-button:focus {
+  outline: none;
+}
+
+.canvas-copy-button:focus .canvas-copy-button-bg {
+  stroke-width: 3;
+}
 
 .canvas-delete-button {
   cursor: pointer;
