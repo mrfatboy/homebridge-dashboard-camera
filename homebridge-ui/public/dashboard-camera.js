@@ -559,6 +559,42 @@
     return element.type === 'rectangle' ? 'Rectangle' : 'Line';
   }
 
+  function duplicateElement(element) {
+    const template = currentTemplate();
+    if (!template || !element) return;
+    if (template.elements.length >= 500) {
+      showError('A dashboard cannot contain more than 500 elements.');
+      return;
+    }
+
+    const duplicate = JSON.parse(JSON.stringify(element));
+    duplicate.id = createId();
+
+    if (duplicate.type === 'line') {
+      const minX = Math.min(duplicate.x1, duplicate.x2);
+      const maxX = Math.max(duplicate.x1, duplicate.x2);
+      const minY = Math.min(duplicate.y1, duplicate.y2);
+      const maxY = Math.max(duplicate.y1, duplicate.y2);
+      const offsetX = maxX + 24 <= WIDTH ? 24 : minX - 24 >= 0 ? -24 : 0;
+      const offsetY = maxY + 24 <= HEIGHT ? 24 : minY - 24 >= 0 ? -24 : 0;
+      duplicate.x1 += offsetX;
+      duplicate.x2 += offsetX;
+      duplicate.y1 += offsetY;
+      duplicate.y2 += offsetY;
+    } else {
+      duplicate.x = Math.min(WIDTH, duplicate.x + 24);
+      duplicate.y = Math.min(HEIGHT, duplicate.y + 24);
+    }
+
+    template.elements.push(duplicate);
+    selectedElementId = duplicate.id;
+    dragState = null;
+    renderCanvas();
+    renderProperties();
+    scheduleTemplateSave();
+    showStatus(`Duplicated ${getLayerLabel(element)}. Drag to position the copy.`);
+  }
+
   function renderLayers() {
     layersList.replaceChildren();
     const template = currentTemplate();
@@ -618,6 +654,30 @@
         showStatus(`${getLayerLabel(element)} moved forward.`);
       });
 
+      const copyButton = document.createElement('button');
+      copyButton.type = 'button';
+      copyButton.className = 'layer-action layer-copy-action';
+      copyButton.setAttribute('aria-label', `Copy ${getLayerLabel(element)}`);
+      copyButton.title = `Copy ${getLayerLabel(element)}`;
+      const copyIcon = createElement('svg', {
+        viewBox: '0 0 24 24',
+        width: 16,
+        height: 16,
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': 1.8,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'aria-hidden': 'true',
+        focusable: 'false',
+      });
+      copyIcon.append(
+        createElement('rect', { x: 8, y: 8, width: 14, height: 14, rx: 2 }),
+        createElement('path', { d: 'M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3' }),
+      );
+      copyButton.appendChild(copyIcon);
+      copyButton.addEventListener('click', () => duplicateElement(element));
+
       const downButton = document.createElement('button');
       downButton.type = 'button';
       downButton.className = 'layer-action';
@@ -632,7 +692,7 @@
         showStatus(`${getLayerLabel(element)} moved backward.`);
       });
 
-      row.append(selectButton, visibilityButton, upButton, downButton);
+      row.append(selectButton, visibilityButton, copyButton, upButton, downButton);
       layersList.appendChild(row);
     });
   }
