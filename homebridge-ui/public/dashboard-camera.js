@@ -27,6 +27,8 @@
   const addLineButton = document.getElementById('add-line');
   const addIconButton = document.getElementById('add-icon');
   const addClockButton = document.getElementById('add-clock');
+  const clockFormatMenu = document.getElementById('clock-format-menu');
+  const clockFormatButtons = [...clockFormatMenu.querySelectorAll('[data-clock-format]')];
   const iconPickerDialog = document.getElementById('icon-picker-dialog');
   const iconSearchInput = document.getElementById('icon-search');
   const iconCategorySelect = document.getElementById('icon-category');
@@ -1228,6 +1230,7 @@
       activeCameraLabel.textContent = 'No camera selected';
       addTextButton.disabled = true;
       addClockButton.disabled = true;
+      clockFormatButtons.forEach(button => { button.disabled = true; });
       addIconButton.disabled = true;
       addRectangleButton.disabled = true;
       addCircleButton.disabled = true;
@@ -1253,6 +1256,7 @@
     loadVariables(cameraId);
     addTextButton.disabled = true;
     addClockButton.disabled = true;
+    clockFormatButtons.forEach(button => { button.disabled = true; });
     addIconButton.disabled = true;
     addRectangleButton.disabled = true;
     addCircleButton.disabled = true;
@@ -1263,6 +1267,7 @@
       if (activeCameraId !== cameraId) return;
       addTextButton.disabled = !loaded;
       addClockButton.disabled = !loaded;
+      clockFormatButtons.forEach(button => { button.disabled = !loaded; });
       addIconButton.disabled = !loaded || iconDefinitions.length === 0;
       addRectangleButton.disabled = !loaded;
       addCircleButton.disabled = !loaded;
@@ -1435,10 +1440,26 @@
 
   cancelTextEditButton.addEventListener('click', () => textEditorDialog.close());
   addTextButton.addEventListener('click', () => addElement('text'));
-  addClockButton.addEventListener('change', () => {
-    if (addClockButton.value !== '12h' && addClockButton.value !== '24h') return;
-    addElement('clock', undefined, addClockButton.value);
-    addClockButton.value = '';
+  addClockButton.addEventListener('click', () => {
+    if (addClockButton.disabled) return;
+    const isOpen = !clockFormatMenu.hidden;
+    clockFormatMenu.hidden = isOpen;
+    addClockButton.setAttribute('aria-expanded', String(!isOpen));
+  });
+  clockFormatButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      const format = button.dataset.clockFormat;
+      if (format !== '12h' && format !== '24h') return;
+      addElement('clock', undefined, format);
+      clockFormatMenu.hidden = true;
+      addClockButton.setAttribute('aria-expanded', 'false');
+    });
+  });
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.clock-dropdown')) {
+      clockFormatMenu.hidden = true;
+      addClockButton.setAttribute('aria-expanded', 'false');
+    }
   });
   addIconButton.addEventListener('click', () => openIconPicker());
   iconSearchInput.addEventListener('input', renderIconGallery);

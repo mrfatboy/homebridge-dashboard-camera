@@ -54,11 +54,13 @@
         <button id="add-rectangle" class="btn btn-primary canvas-add-button" type="button" disabled>Add Rectangle</button>
         <button id="add-circle" class="btn btn-primary canvas-add-button" type="button" disabled>Add Circle</button>
         <button id="add-line" class="btn btn-primary canvas-add-button" type="button" disabled>Add Line</button>
-        <select id="add-clock" class="btn btn-primary canvas-add-button" aria-label="Add clock">
-          <option value="" selected disabled>ADD CLOCK</option>
-          <option value="12h">12 Hour</option>
-          <option value="24h">24 Hour</option>
-        </select>
+        <div class="clock-dropdown">
+          <button id="add-clock" class="btn btn-primary canvas-add-button" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="clock-format-menu" disabled>ADD CLOCK</button>
+          <div id="clock-format-menu" class="clock-format-menu" role="group" aria-label="Clock format" hidden>
+            <button class="clock-format-option" type="button" data-clock-format="12h" disabled>12 Hour</button>
+            <button class="clock-format-option" type="button" data-clock-format="24h" disabled>24 Hour</button>
+          </div>
+        </div>
       </div>
       <span id="selection-help" class="selection-help">Select an element to move or resize it.</span>
     </div>
