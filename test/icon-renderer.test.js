@@ -1,8 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
 
 const { DASHBOARD_ICONS } = require('../dist/icon-catalog.js');
 const { renderTemplateSnapshot, renderTemplateSvg } = require('../dist/template-renderer.js');
+const { loadDashboardTemplate } = require('../dist/template-storage.js');
 
 function createTemplate(elements) {
   return {
@@ -74,4 +78,65 @@ test('dashboard snapshot renderer produces a JPEG containing dashboard icons', a
 
   assert.ok(Buffer.isBuffer(snapshot));
   assert.equal(snapshot.subarray(0, 3).toString('hex'), 'ffd8ff');
+});
+
+test('saved dashboard templates preserve icon settings', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'dashboard-camera-icons-'));
+  const storageFile = path.join(directory, 'templates.json');
+  const icon = {
+    id: 'saved-icon',
+    type: 'icon',
+    x: 120,
+    y: 140,
+    name: 'thermometer',
+    size: 80,
+    color: '#33aaff',
+    strokeWidth: 3,
+    visible: true,
+  };
+
+  try {
+    await fs.writeFile(storageFile, JSON.stringify({
+      version: 1,
+      cameras: {
+        TestCamera: {
+          background: '#18212f',
+          elements: [icon],
+        },
+      },
+    }));
+    const template = await loadDashboardTemplate(storageFile, 'TestCamera');
+    assert.deepEqual(template.elements[0], icon);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('saved dashboard templates reject unknown icon names', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'dashboard-camera-icons-'));
+  const storageFile = path.join(directory, 'templates.json');
+
+  try {
+    await fs.writeFile(storageFile, JSON.stringify({
+      version: 1,
+      cameras: {
+        TestCamera: {
+          background: '#18212f',
+          elements: [{
+            id: 'invalid-icon',
+            type: 'icon',
+            x: 0,
+            y: 0,
+            name: 'not-in-the-catalog',
+            size: 64,
+            color: '#ffffff',
+            strokeWidth: 2,
+          }],
+        },
+      },
+    }));
+    await assert.rejects(loadDashboardTemplate(storageFile, 'TestCamera'), /invalid element properties/i);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
 });
