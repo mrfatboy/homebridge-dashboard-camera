@@ -251,12 +251,12 @@ function renderWeather(element: WeatherElement, weather: WeatherSnapshot | undef
     `<text x="${tx}" y="${ty}" fill="${color}" font-family="${escapeXml(element.fontFamily || DEFAULT_FONT)}" font-size="${size}" font-weight="${weight}">${escapeXml(value)}</text>`;
   const rect = `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="24" fill="${background}"/>`;
   if (!weather || weather.status === 'location-unavailable') {
-    return rect + text('Weather location unavailable', x + 24, y + 48, 36, 'bold')
-      + text('Allow location access in the dashboard editor', x + 24, y + 88, 25.5);
+    return rect + text('Weather location unavailable', x + 24, y + 48, 72, 'bold')
+      + text('Allow location access in the dashboard editor', x + 24, y + 88, 51);
   }
   if (weather.status !== 'ready' || weather.temperatureC === undefined) {
-    return rect + text(weather.description || 'Weather unavailable', x + 24, y + 52, 39, 'bold')
-      + text('Check your internet connection or location settings', x + 24, y + 92, 24);
+    return rect + text(weather.description || 'Weather unavailable', x + 24, y + 52, 78, 'bold')
+      + text('Check your internet connection or location settings', x + 24, y + 92, 48);
   }
   const convert = (value: number) => element.unit === 'fahrenheit' ? value * 9 / 5 + 32 : value;
   const suffix = element.unit === 'fahrenheit' ? '°F' : '°C';
@@ -269,9 +269,9 @@ function renderWeather(element: WeatherElement, weather: WeatherSnapshot | undef
   const updated = weather.updatedAt ? `${weather.stale ? 'Last good' : 'Updated'} ${new Date(weather.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
   return rect + icon
     + text(temperature, x + 24, y + 76, Math.min(76, height * 0.31), 'bold')
-    + text(weather.description, x + 24, y + 112, Math.min(40.5, height * 0.18), 'bold')
-    + text(`Today  High ${high}   Low ${low}`, x + 24, y + height - 38, Math.min(30, height * 0.135, width * 0.0525))
-    + text(updated, x + width - 145, y + height - 14, 18);
+    + text(weather.description, x + 24, y + 112, Math.min(81, height * 0.36), 'bold')
+    + text(`Today  High ${high}   Low ${low}`, x + 24, y + height - 38, Math.min(60, height * 0.27, width * 0.105))
+    + text(updated, x + width - 145, y + height - 14, 36);
 }
 
 function renderElement(element: DashboardElement, variables: DashboardVariables, now: Date, weather?: WeatherSnapshot): string {
