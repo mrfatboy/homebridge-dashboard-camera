@@ -31,7 +31,8 @@
   const clockFormatButtons = [...clockFormatMenu.querySelectorAll('[data-clock-format]')];
   const addDateButton = document.getElementById('add-date');
   const dateFormatMenu = document.getElementById('date-format-menu');
-  const dateFormatButtons = [...dateFormatMenu.querySelectorAll('[data-date-format]')];\n  const addWeatherButton = document.getElementById('add-weather');
+  const dateFormatButtons = [...dateFormatMenu.querySelectorAll('[data-date-format]')];
+  const addWeatherButton = document.getElementById('add-weather');
   const iconPickerDialog = document.getElementById('icon-picker-dialog');
   const iconSearchInput = document.getElementById('icon-search');
   const iconCategorySelect = document.getElementById('icon-category');
@@ -514,7 +515,8 @@
       const text = element.text.trim();
       return text ? `Text: ${text}` : 'Text';
     }
-    if (element.type === 'weather') return 'Weather';\n    if (element.type === 'clock') return `Clock (${element.format === '12h' ? '12 hour' : '24 hour'})`;
+    if (element.type === 'weather') return 'Weather';\n    if (element.type === 'weather') return 'Weather';
+    if (element.type === 'clock') return `Clock (${element.format === '12h' ? '12 hour' : '24 hour'})`;
     if (element.type === 'date') return `Date (${element.format})`;
     if (element.type === 'icon') {
       const icon = iconDefinitions.find(item => item.name === element.name);
@@ -629,6 +631,13 @@
             { key: 'color', label: 'Text color', type: 'color' },
             { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'] },
           ]
+      : element.type === 'weather'
+        ? [
+            { key: 'unit', label: 'Temperature unit', type: 'select', options: ['fahrenheit', 'celsius'] },
+            { key: 'color', label: 'Text color', type: 'color' },
+            { key: 'background', label: 'Background color', type: 'color' },
+            { key: 'fontFamily', label: 'Font family', type: 'text' },
+          ]
       : element.type === 'date'
         ? [
             { key: 'format', label: 'Date format', type: 'select', options: ['long', 'short', 'numeric', 'weekday'] },
@@ -720,6 +729,20 @@
       propertiesFields.appendChild(label);
     }
 
+    if (element.type === 'weather') {
+      const locationButton = document.createElement('button');
+      locationButton.type = 'button';
+      locationButton.className = 'btn btn-secondary';
+      locationButton.textContent = 'Update Location';
+      locationButton.addEventListener('click', async () => {
+        locationButton.disabled = true;
+        try { await updateWeatherLocation(); showStatus('Weather location updated.'); }
+        catch (error) { showError(error.message || 'Could not update weather location.'); }
+        finally { locationButton.disabled = false; }
+      });
+      propertiesFields.appendChild(locationButton);
+    }
+
     if (element.type === 'icon') {
       const changeButton = document.createElement('button');
       changeButton.type = 'button';
@@ -728,6 +751,34 @@
       changeButton.addEventListener('click', () => openIconPicker(element.id));
       propertiesFields.appendChild(changeButton);
     }
+  }
+
+  function getBrowserWeatherLocation() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error('This browser does not support location detection.'));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        position => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
+        error => reject(new Error(error.code === 1
+          ? 'Location permission was denied. Allow location access for Homebridge Config UI and try again.'
+          : error.code === 2
+            ? 'The browser could not determine this computer’s location.'
+            : 'Location detection timed out. Try again.')),
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 15 * 60 * 1000 },
+      );
+    });
+  }
+
+  async function updateWeatherLocation() {
+    const location = await getBrowserWeatherLocation();
+    await window.homebridge.request('/save-weather-location', location);
+  }
+
+  async function ensureWeatherLocation() {
+    const saved = await window.homebridge.request('/load-weather-location', {});
+    if (!saved?.saved) await updateWeatherLocation();
   }
 
   function getBrowserWeatherLocation() {
@@ -789,7 +840,10 @@
         color: '#ffffff',
         strokeWidth: 2,
       };
-    } else if (type === 'weather') {\n      element = { id: createId(), type: 'weather', x: 160, y: 180, width: 520, height: 260,\n        unit: 'fahrenheit', color: '#ffffff', background: '#26364a', fontFamily: 'Arial, sans-serif' };\n    } else if (type === 'clock') {
+    } else if (type === 'weather') {
+      element = { id: createId(), type: 'weather', x: 160, y: 180, width: 520, height: 260,
+        unit: 'fahrenheit', color: '#ffffff', background: '#26364a', fontFamily: 'Arial, sans-serif' };
+    } else if (type === 'clock') {
       element = { id: createId(), type: 'clock', x: 160, y: 180,
         format: clockFormat === '24h' ? '24h' : '12h', fontFamily: 'Arial, sans-serif',
         fontSize: 72, fontWeight: 'bold', color: '#ffffff', align: 'start' };
@@ -1049,6 +1103,9 @@
       element.height = Math.max(20, Math.min(HEIGHT - element.y, original.height + dy));
     } else if (element.type === 'text' || element.type === 'clock' || element.type === 'date') {
       element.fontSize = Math.max(12, Math.min(240, original.fontSize + dy));
+    } else if (element.type === 'weather') {
+      element.width = Math.max(180, Math.min(WIDTH - element.x, original.width + dx));
+      element.height = Math.max(130, Math.min(HEIGHT - element.y, original.height + dy));
     } else if (element.type === 'icon') {
       element.size = Math.max(16, Math.min(240, original.size + Math.max(dx, dy)));
     } else if (element.type === 'line') {
@@ -1344,6 +1401,7 @@
       addTextButton.disabled = true;
       addClockButton.disabled = true;
       addDateButton.disabled = true;
+      addWeatherButton.disabled = true;
       dateFormatButtons.forEach(button => { button.disabled = true; });
       clockFormatButtons.forEach(button => { button.disabled = true; });
       addIconButton.disabled = true;
@@ -1372,6 +1430,7 @@
     addTextButton.disabled = true;
     addClockButton.disabled = true;
     addDateButton.disabled = true;
+    addWeatherButton.disabled = true;
     clockFormatButtons.forEach(button => { button.disabled = true; });
     addIconButton.disabled = true;
     addRectangleButton.disabled = true;
@@ -1384,6 +1443,7 @@
       addTextButton.disabled = !loaded;
       addClockButton.disabled = !loaded;
       addDateButton.disabled = !loaded;
+      addWeatherButton.disabled = !loaded;
       dateFormatButtons.forEach(button => { button.disabled = !loaded; });
       clockFormatButtons.forEach(button => { button.disabled = !loaded; });
       addIconButton.disabled = !loaded || iconDefinitions.length === 0;
@@ -1596,7 +1656,20 @@
       addDateButton.setAttribute('aria-expanded', 'false');
     });
   });
-  addWeatherButton.addEventListener('click', async () => {\n    if (addWeatherButton.disabled) return;\n    addWeatherButton.disabled = true;\n    try {\n      await ensureWeatherLocation();\n      addElement('weather');\n    } catch (error) {\n      showError(error.message || 'Weather location could not be determined.');\n      addElement('weather');\n    } finally {\n      addWeatherButton.disabled = false;\n    }\n  });\n  addIconButton.addEventListener('click', () => openIconPicker());
+  addWeatherButton.addEventListener('click', async () => {\n    if (addWeatherButton.disabled) return;\n    addWeatherButton.disabled = true;\n    try {\n      await ensureWeatherLocation();\n      addElement('weather');\n    } catch (error) {\n      showError(error.message || 'Weather location could not be determined.');\n      addElement('weather');\n    } finally {\n      addWeatherButton.disabled = false;\n    }\n  });\n  addWeatherButton.addEventListener('click', async () => {
+    if (addWeatherButton.disabled) return;
+    addWeatherButton.disabled = true;
+    try {
+      await ensureWeatherLocation();
+      addElement('weather');
+    } catch (error) {
+      showError(error.message || 'Weather location could not be determined.');
+      addElement('weather');
+    } finally {
+      addWeatherButton.disabled = false;
+    }
+  });
+  addIconButton.addEventListener('click', () => openIconPicker());
   iconSearchInput.addEventListener('input', renderIconGallery);
   iconCategorySelect.addEventListener('change', renderIconGallery);
   cancelIconPickerButton.addEventListener('click', () => {
