@@ -105,6 +105,18 @@ const { randomUUID } = require('node:crypto');
           radius: boundedNumber(item.radius, 0, 100, 'rectangle.radius'),
           visible,
         });
+      } else if (item.type === 'circle') {
+        template.elements.push({
+          id: item.id,
+          type: 'circle',
+          x: boundedNumber(item.x, 0, 1920, 'circle.x'),
+          y: boundedNumber(item.y, 0, 1080, 'circle.y'),
+          radius: boundedNumber(item.radius, 1, 960, 'circle.radius'),
+          fill: validColor(item.fill, 'circle.fill'),
+          stroke: validColor(item.stroke, 'circle.stroke'),
+          strokeWidth: boundedNumber(item.strokeWidth, 0, 30, 'circle.strokeWidth'),
+          visible,
+        });
       } else if (item.type === 'line') {
         template.elements.push({
           id: item.id,
