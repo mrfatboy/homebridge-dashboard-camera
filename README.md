@@ -35,6 +35,10 @@ Dashboard changes are saved automatically.
 
 Use the **ADD CLOCK** dropdown to add a digital clock in **12 Hour** or **24 Hour** format. The clock uses the Homebridge host's system time and timezone, and active HomeKit streams update it every second. Move, resize, hide, reorder, and customize its appearance using the canvas and Element Properties.
 
+### Date
+
+Use the **ADD DATE** dropdown to add a date in one of four formats: full month name, abbreviated month, numeric month/day/year, or weekday with the full date. The date uses the Homebridge host's local system date and updates in active HomeKit streams when the local calendar day changes. Move, resize, hide, reorder, and customize its appearance using the canvas and Element Properties.
+
 ### Icons
 
 The editor includes a curated collection of Lucide outline SVG icons. Open **Add Icon** to browse the visual gallery, search by icon name or related keyword, and filter by category. Icons are bundled locally, can be moved and resized on the canvas, and support custom colors and stroke thickness. Dynamic variable-based icon colors are not included in the initial release.
