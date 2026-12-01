@@ -58,4 +58,16 @@ export interface IconElement {
   strokeWidth: number;
 }
 
-export type DashboardElement = TextElement | RectangleElement | LineElement | IconElement;
+export interface CircleElement {
+  visible?: boolean;
+  id: string;
+  type: 'circle';
+  x: number;
+  y: number;
+  radius: number;
+  fill: string;
+  stroke: string;
+  strokeWidth: number;
+}
+
+export type DashboardElement = TextElement | RectangleElement | LineElement | IconElement | CircleElement;
