@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 
+import { isDashboardIconName } from './icon-catalog.js';
 import type { DashboardElement, DashboardTemplate } from './template-types.js';
 import { DEFAULT_DASHBOARD_TEMPLATE } from './template-renderer.js';
 
@@ -47,6 +48,25 @@ function validateElement(value: unknown): DashboardElement {
       fontWeight: value.fontWeight,
       color: value.color,
       align: value.align,
+      visible: value.visible !== false,
+    };
+  }
+
+  if (value.type === 'icon'
+    && isFiniteNumber(value.x) && isFiniteNumber(value.y)
+    && isDashboardIconName(value.name)
+    && isFiniteNumber(value.size) && value.size >= 1 && value.size <= 240
+    && isColor(value.color)
+    && isFiniteNumber(value.strokeWidth) && value.strokeWidth >= 0.5 && value.strokeWidth <= 8) {
+    return {
+      id: value.id,
+      type: 'icon',
+      x: value.x,
+      y: value.y,
+      name: value.name,
+      size: value.size,
+      color: value.color,
+      strokeWidth: value.strokeWidth,
       visible: value.visible !== false,
     };
   }
