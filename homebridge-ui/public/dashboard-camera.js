@@ -792,34 +792,6 @@
     if (!saved?.saved) await updateWeatherLocation();
   }
 
-  function getBrowserWeatherLocation() {
-    return new Promise((resolve, reject) => {
-      if (!navigator.geolocation) {
-        reject(new Error('This browser does not support location detection.'));
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        position => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
-        error => reject(new Error(error.code === 1
-          ? 'Location permission was denied. Allow location access for Homebridge Config UI and try again.'
-          : error.code === 2
-            ? 'The browser could not determine this computer’s location.'
-            : 'Location detection timed out. Try again.')),
-        { enableHighAccuracy: false, timeout: 15000, maximumAge: 15 * 60 * 1000 },
-      );
-    });
-  }
-
-  async function updateWeatherLocation() {
-    const location = await getBrowserWeatherLocation();
-    await window.homebridge.request('/save-weather-location', location);
-  }
-
-  async function ensureWeatherLocation() {
-    const saved = await window.homebridge.request('/load-weather-location', {});
-    if (!saved?.saved) await updateWeatherLocation();
-  }
-
   function addElement(type, iconName, clockFormat, dateFormat) {
     const template = currentTemplate();
     if (!template) {
