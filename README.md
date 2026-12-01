@@ -29,6 +29,14 @@ You can:
 
 Dashboard changes are saved automatically.
 
+## Example Dashboard
+
+The following example shows how you can arrange text, rectangles, and lines to create a useful home dashboard. The sample values are illustrative; replace them with your own variables.
+
+![Example Homebridge dashboard](assets/dashboard-example.svg)
+
+This example is composed of the editor's supported text, rectangle, and line elements. It does not use image elements.
+
 ## Variables
 
 Variables let you display information that changes over time.
