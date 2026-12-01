@@ -105,7 +105,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
     const height = Math.max(1, Math.min(1080, Math.floor(request.height)));
 
     void (async () => {
-      const [template, variables] = await Promise.all([
+      const [template, variables, weatherLocation] = await Promise.all([
         loadDashboardTemplate(this.templateFile, this.cameraId),
         this.variableStore.get(this.cameraId),
       ]);
@@ -148,8 +148,9 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
     const [template, variables] = await Promise.all([
       getFileSignature(this.templateFile),
       getFileSignature(path.join(this.storageDirectory, 'variables.json')),
+      getFileSignature(path.join(this.storageDirectory, 'weather-location.json')),
     ]);
-    return `${template}|${variables}`;
+    return `${template}|${variables}|${weatherLocation}`;
   }
 
   private startSessionFrameDelivery(
