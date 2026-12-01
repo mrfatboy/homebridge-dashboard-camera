@@ -247,8 +247,8 @@ function renderWeather(element: WeatherElement, weather: WeatherSnapshot | undef
   const height = Math.max(180, safeNumber(element.height, 260));
   const background = safeColor(element.background, '#26364a');
   const color = safeColor(element.color, '#ffffff');
-  const text = (value: string, tx: number, ty: number, size: number, weight = 'normal') =>
-    `<text x="${tx}" y="${ty}" fill="${color}" font-family="${escapeXml(element.fontFamily || DEFAULT_FONT)}" font-size="${size}" font-weight="${weight}">${escapeXml(value)}</text>`;
+  const text = (value: string, tx: number, ty: number, size: number, weight = 'normal', anchor = 'start') =>
+    `<text x="${tx}" y="${ty}" text-anchor="${anchor}" fill="${color}" font-family="${escapeXml(element.fontFamily || DEFAULT_FONT)}" font-size="${size}" font-weight="${weight}">${escapeXml(value)}</text>`;
   const rect = `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="24" fill="${background}"/>`;
   if (!weather || weather.status === 'location-unavailable') {
     return rect + text('Weather location unavailable', x + 24, y + 48, 36, 'bold')
@@ -270,8 +270,12 @@ function renderWeather(element: WeatherElement, weather: WeatherSnapshot | undef
   return rect + icon
     + text(temperature, x + 24, y + 76, Math.min(76, height * 0.31), 'bold')
     + text(weather.description, x + 24, y + 112, Math.min(40.5, height * 0.18), 'bold')
-    + text(`High ${high}`, x + 24, y + height - 70, Math.min(60, height * 0.27, width * 0.105))
-    + text(`Low ${low}`, x + 24, y + height - 20, Math.min(60, height * 0.27, width * 0.105))
+    + text('High', x + 24, y + height - 70, Math.min(60, height * 0.27, width * 0.105))
+    + text(high.replace(suffix, ''), x + 290, y + height - 70, Math.min(60, height * 0.27, width * 0.105), 'normal', 'end')
+    + text(suffix, x + 300, y + height - 70, Math.min(60, height * 0.27, width * 0.105))
+    + text('Low', x + 24, y + height - 20, Math.min(60, height * 0.27, width * 0.105))
+    + text(low.replace(suffix, ''), x + 290, y + height - 20, Math.min(60, height * 0.27, width * 0.105), 'normal', 'end')
+    + text(suffix, x + 300, y + height - 20, Math.min(60, height * 0.27, width * 0.105))
     + text(updated, x + width - 145, y + height - 14, 18);
 }
 
