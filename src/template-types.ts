@@ -84,6 +84,20 @@ export interface ClockElement {
   align: 'start' | 'middle' | 'end';
 }
 
+export interface WeatherElement {
+  visible?: boolean;
+  id: string;
+  type: 'weather';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  unit: 'fahrenheit' | 'celsius';
+  color: string;
+  background: string;
+  fontFamily: string;
+}
+
 export interface DateElement {
   visible?: boolean;
   id: string;
@@ -98,4 +112,4 @@ export interface DateElement {
   align: 'start' | 'middle' | 'end';
 }
 
-export type DashboardElement = TextElement | RectangleElement | LineElement | IconElement | CircleElement | ClockElement | DateElement;
+export type DashboardElement = TextElement | RectangleElement | LineElement | IconElement | CircleElement | ClockElement | DateElement | WeatherElement;
