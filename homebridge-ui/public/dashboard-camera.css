@@ -498,6 +498,20 @@
 
 
 
+/* Keep the text editor and icon picker centered in the visible viewport. */
+.text-editor-dialog,
+.icon-picker-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  overflow: auto;
+}
+
+.text-editor-dialog {
+  max-height: calc(100dvh - 32px);
+}
+
 .icon-picker-dialog {
   width: min(760px, calc(100vw - 32px));
   max-width: 760px;
