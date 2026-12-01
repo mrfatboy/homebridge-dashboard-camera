@@ -24,7 +24,7 @@ import pathToFfmpeg from 'ffmpeg-for-homebridge';
 
 import { renderTemplateSnapshot } from './template-renderer.js';
 import { loadDashboardTemplate } from './template-storage.js';
-import { DashboardVariableStore } from './variable-engine.js';
+import { DashboardVariableStore } from './variable-engine.js';\nimport { getWeatherSnapshot } from './weather-service.js';
 
 interface PendingSession {
   address: string;
@@ -238,7 +238,7 @@ export class DashboardCameraStreamingDelegate implements CameraStreamingDelegate
         this.variableStore.get(this.cameraId),
       ]);
       const streamStartTime = new Date();
-      const image = await renderTemplateSnapshot(template, video.width, video.height, variables, streamStartTime);
+      const hasWeather = template.elements.some(element => element.type === 'weather');\n      const weather = hasWeather ? await getWeatherSnapshot(path.join(this.storageDirectory, 'weather-location.json')) : undefined;\n      const image = await renderTemplateSnapshot(template, video.width, video.height, variables, streamStartTime, weather);
       if (this.pendingSessions.get(request.sessionID) !== session) {
         return;
       }
