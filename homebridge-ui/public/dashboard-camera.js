@@ -584,7 +584,7 @@
         if (field.type === 'number') {
           control.min = String(field.min);
           control.max = String(field.max);
-          control.step = '1';
+          control.step = field.min === 0.5 ? '0.5' : '1';
         }
       }
 
