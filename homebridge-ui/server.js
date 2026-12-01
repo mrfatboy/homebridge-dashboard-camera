@@ -125,7 +125,7 @@ const { randomUUID } = require('node:crypto');
           format: item.format, fontFamily: item.fontFamily,
           fontSize: boundedNumber(item.fontSize, 12, 240, 'date.fontSize'), fontWeight: item.fontWeight,
           color: validColor(item.color, 'date.color'), align: item.align, visible });
-      } else if (item.type === 'circle')
+      } else if (item.type === 'circle') {
         template.elements.push({
           id: item.id,
           type: 'circle',
