@@ -14,6 +14,7 @@ const { randomUUID } = require('node:crypto');
   const MAX_ELEMENTS = 500;
   const MAX_TEXT_LENGTH = 1000;
   const MAX_STORAGE_BYTES = 2 * 1024 * 1024;
+  const ICON_NAMES = new Set(require('./public/icons.json').map(icon => icon.name));
 
   function invalid(message) {
     throw new Error(message);
@@ -73,6 +74,21 @@ const { randomUUID } = require('node:crypto');
           fontWeight: item.fontWeight,
           color: validColor(item.color, 'text.color'),
           align: item.align,
+          visible,
+        });
+      } else if (item.type === 'icon') {
+        if (typeof item.name !== 'string' || !ICON_NAMES.has(item.name)) {
+          invalid('The template contains an unsupported icon.');
+        }
+        template.elements.push({
+          id: item.id,
+          type: 'icon',
+          x: boundedNumber(item.x, 0, 1920, 'icon.x'),
+          y: boundedNumber(item.y, 0, 1080, 'icon.y'),
+          name: item.name,
+          size: boundedNumber(item.size, 1, 240, 'icon.size'),
+          color: validColor(item.color, 'icon.color'),
+          strokeWidth: boundedNumber(item.strokeWidth, 0.5, 8, 'icon.strokeWidth'),
           visible,
         });
       } else if (item.type === 'rectangle') {
