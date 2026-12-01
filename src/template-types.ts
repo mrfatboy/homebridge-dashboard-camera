@@ -84,4 +84,18 @@ export interface ClockElement {
   align: 'start' | 'middle' | 'end';
 }
 
-export type DashboardElement = TextElement | RectangleElement | LineElement | IconElement | CircleElement | ClockElement;
+export interface DateElement {
+  visible?: boolean;
+  id: string;
+  type: 'date';
+  x: number;
+  y: number;
+  format: 'long' | 'short' | 'numeric' | 'weekday';
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: 'normal' | 'bold';
+  color: string;
+  align: 'start' | 'middle' | 'end';
+}
+
+export type DashboardElement = TextElement | RectangleElement | LineElement | IconElement | CircleElement | ClockElement | DateElement;
