@@ -266,7 +266,7 @@ function renderWeather(element: WeatherElement, weather: WeatherSnapshot | undef
   const icon = weather.weatherCode !== undefined && weather.weatherCode <= 2
     ? `<g transform="translate(${x + width - 118} ${y + 48})" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round"><circle cx="34" cy="34" r="15"/><path d="M34 2 V10 M34 58 V66 M2 34 H10 M58 34 H66 M11 11 L17 17 M51 51 L57 57 M57 11 L51 17 M17 51 L11 57"/></g>`
     : `<g transform="translate(${x + width - 126} ${y + 48})" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 48 H84 A18 18 0 0 0 84 12 A27 27 0 0 0 32 19 A16 16 0 0 0 14 48 Z"/>${weather.weatherCode !== undefined && weather.weatherCode >= 51 ? '<path d="M34 58 L29 70 M58 58 L53 70 M78 58 L73 70"/>' : ''}</g>`;
-  const updated = weather.updatedAt ? `${weather.stale ? 'Last successful update' : 'Updated'} ${new Date(weather.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
+  const updated = weather.updatedAt ? `${weather.stale ? 'Last good' : 'Updated'} ${new Date(weather.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
   return rect + icon
     + text(temperature, x + 24, y + 76, Math.min(76, height * 0.31), 'bold')
     + text(weather.description, x + 24, y + 112, Math.min(27, height * 0.12), 'bold')
