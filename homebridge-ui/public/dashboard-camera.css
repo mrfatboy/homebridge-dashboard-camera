@@ -573,3 +573,11 @@
   text-align: center;
   opacity: 0.7;
 }
+
+
+/* Compact, consistently styled dashboard canvas add buttons. */
+.canvas-add-button {
+  padding: 0.1rem 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1;
+}
