@@ -348,12 +348,12 @@
         x: element.x,
         y: element.y,
         fill: element.color,
-        'font-family': element.fontFamily,
         'font-size': element.fontSize,
         'font-weight': element.fontWeight,
         'text-anchor': element.align === 'middle' ? 'middle' : element.align === 'end' ? 'end' : 'start',
         'pointer-events': 'all',
       });
+      node.style.fontFamily = element.fontFamily;
       node.textContent = element.type === 'clock'
         ? (element.format === '12h' ? '12:00:00 PM' : '00:00:00')
         : element.type === 'date'
