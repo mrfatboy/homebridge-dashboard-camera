@@ -1042,13 +1042,12 @@
     addIconButton.disabled = iconDefinitions.length === 0 || !activeCameraId;
   }
 
-  function positionDialogNearButton(dialog, button) {
+  function positionDialogNearRect(dialog, anchorRect) {
     const viewport = window.visualViewport;
     const viewportLeft = viewport?.offsetLeft || 0;
     const viewportTop = viewport?.offsetTop || 0;
     const viewportWidth = viewport?.width || document.documentElement.clientWidth;
     const viewportHeight = viewport?.height || document.documentElement.clientHeight;
-    const buttonRect = button.getBoundingClientRect();
     const margin = 16;
     const gap = 8;
 
@@ -1060,9 +1059,9 @@
     const dialogRect = dialog.getBoundingClientRect();
     const minLeft = viewportLeft + margin;
     const maxLeft = viewportLeft + viewportWidth - dialogRect.width - margin;
-    const left = Math.max(minLeft, Math.min(viewportLeft + buttonRect.left, maxLeft));
-    const belowTop = viewportTop + buttonRect.bottom + gap;
-    const aboveTop = viewportTop + buttonRect.top - dialogRect.height - gap;
+    const left = Math.max(minLeft, Math.min(viewportLeft + anchorRect.left, maxLeft));
+    const belowTop = viewportTop + anchorRect.bottom + gap;
+    const aboveTop = viewportTop + anchorRect.top - dialogRect.height - gap;
     const maxTop = viewportTop + viewportHeight - dialogRect.height - margin;
     const top = belowTop + dialogRect.height <= viewportTop + viewportHeight - margin
       ? belowTop
@@ -1081,7 +1080,7 @@
     iconCategorySelect.value = '';
     renderIconGallery();
     iconPickerDialog.showModal();
-    positionDialogNearButton(iconPickerDialog, anchor);
+    positionDialogNearRect(iconPickerDialog, anchor.getBoundingClientRect());
     iconSearchInput.focus();
   }
 
@@ -1185,12 +1184,12 @@
     dialog.style.top = `${top}px`;
   }
 
-  function openTextEditor(element) {
+  function openTextEditor(element, anchorRect) {
     selectedElementId = element.id;
     textEditorInput.value = element.text;
     renderCanvas();
     textEditorDialog.showModal();
-    centerDialogInViewport(textEditorDialog);
+    positionDialogNearRect(textEditorDialog, anchorRect);
     textEditorInput.focus();
     textEditorInput.select();
   }
@@ -1218,7 +1217,7 @@
         lastTextPointerDown = null;
         dragState = null;
         event.preventDefault();
-        openTextEditor(clickedElement);
+        openTextEditor(clickedElement, elementNode.getBoundingClientRect());
         return;
       }
     } else {
