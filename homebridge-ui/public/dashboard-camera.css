@@ -257,6 +257,65 @@
   resize: vertical;
 }
 
+.font-family-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.font-family-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  cursor: pointer;
+}
+
+.font-family-trigger::after {
+  content: '';
+  width: 0;
+  height: 0;
+  margin-left: 8px;
+  border: 5px solid transparent;
+  border-top-color: currentColor;
+  transform: translateY(2px);
+}
+
+.font-family-menu {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: grid;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--bs-border-color, rgba(127, 127, 127, 0.35));
+  border-radius: 6px;
+  background: var(--bs-body-bg, #ffffff);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+}
+
+.font-family-menu[hidden] {
+  display: none;
+}
+
+.font-family-option {
+  border: 0;
+  border-radius: 4px;
+  padding: 6px 9px;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+}
+
+.font-family-option:hover,
+.font-family-option:focus-visible,
+.font-family-option[aria-selected="true"] {
+  background: var(--bs-primary-bg-subtle, rgba(13, 110, 253, 0.12));
+}
+
 @media (max-width: 700px) {
   .element-properties {
     grid-template-columns: 1fr;
