@@ -1,14 +1,6 @@
 (() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  const availableFonts = [
-    { label: 'Arial', value: 'Arial, sans-serif' },
-    ...[
-      'Arial Black', 'Calibri', 'Cambria', 'Comic Sans MS', 'Consolas',
-      'Courier New', 'Georgia', 'Helvetica', 'Impact', 'Lucida Console',
-      'Segoe UI', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana',
-      'system-ui', 'sans-serif', 'serif', 'monospace',
-    ].map(font => ({ label: font, value: font })),
-  ];
+  const DEFAULT_FONT_FAMILY = 'Arial, sans-serif';
   const WIDTH = 1920;
   const HEIGHT = 1080;
   const cameraSelect = document.getElementById('camera-select');
@@ -353,7 +345,7 @@
         'text-anchor': element.align === 'middle' ? 'middle' : element.align === 'end' ? 'end' : 'start',
         'pointer-events': 'all',
       });
-      node.style.fontFamily = element.fontFamily;
+      node.style.fontFamily = DEFAULT_FONT_FAMILY;
       node.textContent = element.type === 'clock'
         ? (element.format === '12h' ? '12:00:00 PM' : '00:00:00')
         : element.type === 'date'
@@ -372,23 +364,23 @@
         createElement('circle', { cx: 34, cy: 34, r: 15 }),
         createElement('path', { d: 'M34 2 V10 M34 58 V66 M2 34 H10 M58 34 H66 M11 11 L17 17 M51 51 L57 57 M57 11 L51 17 M17 51 L11 57' }),
       );
-      const heading = createElement('text', { x: element.x + 24, y: element.y + 76, fill: element.color, 'font-family': element.fontFamily, 'font-size': temperatureSize, 'font-weight': 'bold' });
+      const heading = createElement('text', { x: element.x + 24, y: element.y + 76, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': temperatureSize, 'font-weight': 'bold' });
       heading.textContent = element.unit === 'fahrenheit' ? '72°F' : '22°C';
-      const condition = createElement('text', { x: element.x + 24, y: element.y + 112, fill: element.color, 'font-family': element.fontFamily, 'font-size': conditionSize, 'font-weight': 'bold' });
+      const condition = createElement('text', { x: element.x + 24, y: element.y + 112, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': conditionSize, 'font-weight': 'bold' });
       condition.textContent = 'Sunny';
-      const forecastHighLabel = createElement('text', { x: element.x + 24, y: element.y + weatherHeight - 90, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize });
+      const forecastHighLabel = createElement('text', { x: element.x + 24, y: element.y + weatherHeight - 90, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': forecastSize });
       forecastHighLabel.textContent = 'High';
-      const forecastHighValue = createElement('text', { x: element.x + 260, y: element.y + weatherHeight - 90, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize, 'text-anchor': 'end' });
+      const forecastHighValue = createElement('text', { x: element.x + 260, y: element.y + weatherHeight - 90, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': forecastSize, 'text-anchor': 'end' });
       forecastHighValue.textContent = element.unit === 'fahrenheit' ? '76' : '24';
-      const forecastHighSuffix = createElement('text', { x: element.x + 270, y: element.y + weatherHeight - 90, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize });
+      const forecastHighSuffix = createElement('text', { x: element.x + 270, y: element.y + weatherHeight - 90, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': forecastSize });
       forecastHighSuffix.textContent = element.unit === 'fahrenheit' ? '°F' : '°C';
-      const forecastLowLabel = createElement('text', { x: element.x + 24, y: element.y + weatherHeight - 40, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize });
+      const forecastLowLabel = createElement('text', { x: element.x + 24, y: element.y + weatherHeight - 40, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': forecastSize });
       forecastLowLabel.textContent = 'Low';
-      const forecastLowValue = createElement('text', { x: element.x + 260, y: element.y + weatherHeight - 40, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize, 'text-anchor': 'end' });
+      const forecastLowValue = createElement('text', { x: element.x + 260, y: element.y + weatherHeight - 40, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': forecastSize, 'text-anchor': 'end' });
       forecastLowValue.textContent = element.unit === 'fahrenheit' ? '54' : '12';
-      const forecastLowSuffix = createElement('text', { x: element.x + 270, y: element.y + weatherHeight - 40, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize });
+      const forecastLowSuffix = createElement('text', { x: element.x + 270, y: element.y + weatherHeight - 40, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': forecastSize });
       forecastLowSuffix.textContent = element.unit === 'fahrenheit' ? '°F' : '°C';
-      const updated = createElement('text', { x: element.x + weatherWidth - 145, y: element.y + weatherHeight - 14, fill: element.color, 'font-family': element.fontFamily, 'font-size': 18 });
+      const updated = createElement('text', { x: element.x + weatherWidth - 145, y: element.y + weatherHeight - 14, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': 18 });
       updated.textContent = 'Updated 12:00 PM';
       node.append(rect, sun, heading, condition, forecastHighLabel, forecastHighValue, forecastHighSuffix, forecastLowLabel, forecastLowValue, forecastLowSuffix, updated);
     } else if (element.type === 'icon') {
@@ -738,7 +730,6 @@
     const fields = element.type === 'text'
       ? [
           { key: 'text', label: 'Text', type: 'textarea' },
-          { key: 'fontFamily', label: 'Font family', type: 'select', options: availableFonts },
           { key: 'fontSize', label: 'Font size', type: 'number', min: 12, max: 240 },
           { key: 'fontWeight', label: 'Font weight', type: 'select', options: ['normal', 'bold'] },
           { key: 'color', label: 'Text color', type: 'color' },
@@ -757,7 +748,6 @@
             { key: 'unit', label: 'Temperature unit', type: 'select', options: ['fahrenheit', 'celsius'] },
             { key: 'color', label: 'Text color', type: 'color' },
             { key: 'background', label: 'Background color', type: 'color' },
-            { key: 'fontFamily', label: 'Font family', type: 'select', options: availableFonts },
           ]
       : element.type === 'date'
         ? [
@@ -800,71 +790,9 @@
       label.appendChild(caption);
 
       let control;
-      let fieldContainer = null;
-      const isFontFamilyPicker = field.key === 'fontFamily';
       if (field.type === 'textarea') {
         control = document.createElement('textarea');
         control.rows = 3;
-      } else if (field.type === 'select' && isFontFamilyPicker) {
-        fieldContainer = document.createElement('div');
-        fieldContainer.className = 'font-family-picker';
-
-        control = document.createElement('button');
-        control.type = 'button';
-        control.className = 'form-control property-control font-family-trigger';
-        control.textContent = String(element[field.key]);
-        control.setAttribute('aria-haspopup', 'listbox');
-        control.setAttribute('aria-expanded', 'false');
-
-        const menu = document.createElement('div');
-        menu.className = 'font-family-menu';
-        menu.setAttribute('role', 'listbox');
-        menu.hidden = true;
-
-        function populateFontMenu() {
-          menu.replaceChildren();
-          const options = [...availableFonts];
-          if (!options.some(option => option.value === String(element[field.key]))) {
-            options.unshift({ label: String(element[field.key]), value: String(element[field.key]) });
-          }
-          for (const font of options) {
-            const option = document.createElement('button');
-            option.type = 'button';
-            option.className = 'font-family-option';
-            option.textContent = font.label;
-            option.setAttribute('role', 'option');
-            option.setAttribute('aria-selected', String(font.value === String(element[field.key])));
-            option.addEventListener('click', () => {
-              const current = findElement(selectedElementId);
-              if (!current || current.id !== element.id) return;
-              current[field.key] = font.value;
-              control.textContent = font.label;
-              menu.hidden = true;
-              control.setAttribute('aria-expanded', 'false');
-              menu.querySelectorAll('[role="option"]').forEach(item => {
-                item.setAttribute('aria-selected', String(item === option));
-              });
-              renderCanvas();
-              scheduleTemplateSave();
-              control.focus();
-            });
-            menu.appendChild(option);
-          }
-        }
-
-        control.addEventListener('click', () => {
-          const opening = menu.hidden;
-          menu.hidden = !opening;
-          control.setAttribute('aria-expanded', String(opening));
-          if (opening) populateFontMenu();
-        });
-        control.addEventListener('keydown', event => {
-          if (event.key === 'Escape' && !menu.hidden) {
-            menu.hidden = true;
-            control.setAttribute('aria-expanded', 'false');
-          }
-        });
-        fieldContainer.append(control, menu);
       } else if (field.type === 'select') {
         control = document.createElement('select');
         for (const optionValue of field.options) {
@@ -880,7 +808,7 @@
         }
       }
 
-      if (!isFontFamilyPicker) {
+      {
         control.className = 'form-control property-control';
         control.value = String(element[field.key]);
         control.dataset.property = field.key;
@@ -909,7 +837,7 @@
         });
       }
 
-      label.appendChild(fieldContainer || control);
+      label.appendChild(control);
       propertiesFields.appendChild(label);
     }
 
@@ -979,7 +907,7 @@
         x: 160,
         y: 180,
         text: 'New text',
-        fontFamily: 'Arial, sans-serif',
+        fontFamily: DEFAULT_FONT_FAMILY,
         fontSize: 64,
         fontWeight: 'bold',
         color: '#ffffff',
@@ -998,15 +926,15 @@
       };
     } else if (type === 'weather') {
       element = { id: createId(), type: 'weather', x: 160, y: 180, width: 520, height: 260,
-        unit: 'fahrenheit', color: '#ffffff', background: '#26364a', fontFamily: 'Arial, sans-serif' };
+        unit: 'fahrenheit', color: '#ffffff', background: '#26364a', fontFamily: DEFAULT_FONT_FAMILY };
     } else if (type === 'clock') {
       element = { id: createId(), type: 'clock', x: 160, y: 180,
-        format: clockFormat === '24h' ? '24h' : '12h', fontFamily: 'Arial, sans-serif',
+        format: clockFormat === '24h' ? '24h' : '12h', fontFamily: DEFAULT_FONT_FAMILY,
         fontSize: 72, fontWeight: 'bold', color: '#ffffff', align: 'start' };
     } else if (type === 'date') {
       element = { id: createId(), type: 'date', x: 160, y: 180,
         format: ['long', 'short', 'numeric', 'weekday'].includes(dateFormat) ? dateFormat : 'long',
-        fontFamily: 'Arial, sans-serif', fontSize: 48, fontWeight: 'bold',
+        fontFamily: DEFAULT_FONT_FAMILY, fontSize: 48, fontWeight: 'bold',
         color: '#ffffff', align: 'start' };
     } else if (type === 'circle') {
       element = {
@@ -1897,12 +1825,6 @@
       addClockButton.setAttribute('aria-expanded', 'false');
       dateFormatMenu.hidden = true;
       addDateButton.setAttribute('aria-expanded', 'false');
-    }
-    if (!event.target.closest('.font-family-picker')) {
-      document.querySelectorAll('.font-family-menu:not([hidden])').forEach(menu => {
-        menu.hidden = true;
-        menu.parentElement.querySelector('.font-family-trigger')?.setAttribute('aria-expanded', 'false');
-      });
     }
   });
   addDateButton.addEventListener('click', () => {
