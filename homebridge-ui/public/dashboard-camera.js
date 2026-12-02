@@ -1,10 +1,13 @@
 (() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const availableFonts = [
-    'Arial', 'Arial Black', 'Calibri', 'Cambria', 'Comic Sans MS',
-    'Consolas', 'Courier New', 'Georgia', 'Helvetica', 'Impact',
-    'Lucida Console', 'Segoe UI', 'Tahoma', 'Times New Roman',
-    'Trebuchet MS', 'Verdana', 'system-ui', 'sans-serif', 'serif', 'monospace',
+    { label: 'Arial', value: 'Arial, sans-serif' },
+    ...[
+      'Arial Black', 'Calibri', 'Cambria', 'Comic Sans MS', 'Consolas',
+      'Courier New', 'Georgia', 'Helvetica', 'Impact', 'Lucida Console',
+      'Segoe UI', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana',
+      'system-ui', 'sans-serif', 'serif', 'monospace',
+    ].map(font => ({ label: font, value: font })),
   ];
   const WIDTH = 1920;
   const HEIGHT = 1080;
@@ -821,21 +824,21 @@
         function populateFontMenu() {
           menu.replaceChildren();
           const options = [...availableFonts];
-          if (!options.includes(String(element[field.key]))) {
-            options.unshift(String(element[field.key]));
+          if (!options.some(option => option.value === String(element[field.key]))) {
+            options.unshift({ label: String(element[field.key]), value: String(element[field.key]) });
           }
-          for (const optionValue of options) {
+          for (const font of options) {
             const option = document.createElement('button');
             option.type = 'button';
             option.className = 'font-family-option';
-            option.textContent = optionValue;
+            option.textContent = font.label;
             option.setAttribute('role', 'option');
-            option.setAttribute('aria-selected', String(optionValue === String(element[field.key])));
+            option.setAttribute('aria-selected', String(font.value === String(element[field.key])));
             option.addEventListener('click', () => {
               const current = findElement(selectedElementId);
               if (!current || current.id !== element.id) return;
-              current[field.key] = optionValue;
-              control.textContent = optionValue;
+              current[field.key] = font.value;
+              control.textContent = font.label;
               menu.hidden = true;
               control.setAttribute('aria-expanded', 'false');
               menu.querySelectorAll('[role="option"]').forEach(item => {
