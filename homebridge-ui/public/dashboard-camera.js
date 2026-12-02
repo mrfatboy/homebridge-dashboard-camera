@@ -872,7 +872,8 @@
           loading.textContent = 'Loading fonts…';
           loading.style.cssText = 'padding: 8px 10px; font-size: 12px;';
           menu.replaceChildren(loading);
-                if (!menu.hidden && menu.isConnected) populateFontMenu();
+          await loadSystemFonts();
+          if (!menu.hidden && menu.isConnected) populateFontMenu();
         });
         control.addEventListener('keydown', event => {
           if (event.key === 'Escape' && !menu.hidden) {
