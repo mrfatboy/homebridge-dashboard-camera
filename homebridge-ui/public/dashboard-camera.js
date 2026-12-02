@@ -1,14 +1,10 @@
 (() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  let availableFonts = [];
-  let fontListLoaded = false;
-  let fontListUsesFallback = false;
-  let fontListPromise = null;
-  const COMMON_FONT_FAMILIES = [
+  const availableFonts = [
     'Arial', 'Arial Black', 'Calibri', 'Cambria', 'Comic Sans MS',
-    'Consolas', 'Courier New', 'Georgia', 'Impact', 'Lucida Console',
-    'Segoe UI', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana',
-    'system-ui', 'sans-serif', 'serif', 'monospace',
+    'Consolas', 'Courier New', 'Georgia', 'Helvetica', 'Impact',
+    'Lucida Console', 'Segoe UI', 'Tahoma', 'Times New Roman',
+    'Trebuchet MS', 'Verdana', 'system-ui', 'sans-serif', 'serif', 'monospace',
   ];
   const WIDTH = 1920;
   const HEIGHT = 1080;
@@ -824,14 +820,6 @@
 
         function populateFontMenu() {
           menu.replaceChildren();
-          if (fontListUsesFallback) {
-            const note = document.createElement('div');
-            note.className = 'font-family-note';
-            note.textContent = 'Local font access is unavailable. These are common font choices, not a verified list of installed fonts.';
-            note.style.cssText = 'padding: 8px 10px; font-size: 12px; opacity: 0.75; white-space: normal;';
-            menu.appendChild(note);
-          }
-
           const options = [...availableFonts];
           if (!options.includes(String(element[field.key]))) {
             options.unshift(String(element[field.key]));
@@ -861,19 +849,11 @@
           }
         }
 
-        control.addEventListener('click', async () => {
+        control.addEventListener('click', () => {
           const opening = menu.hidden;
           menu.hidden = !opening;
           control.setAttribute('aria-expanded', String(opening));
-          if (!opening || fontListLoaded) return;
-
-          const loading = document.createElement('div');
-          loading.className = 'font-family-note';
-          loading.textContent = 'Loading fonts…';
-          loading.style.cssText = 'padding: 8px 10px; font-size: 12px;';
-          menu.replaceChildren(loading);
-          await loadSystemFonts();
-          if (!menu.hidden && menu.isConnected) populateFontMenu();
+          if (opening) populateFontMenu();
         });
         control.addEventListener('keydown', event => {
           if (event.key === 'Escape' && !menu.hidden) {
@@ -1726,34 +1706,6 @@
       addCircleButton.disabled = !loaded;
       addLineButton.disabled = !loaded;
     });
-  }
-
-  async function loadSystemFonts() {
-    if (fontListLoaded) return;
-    if (!fontListPromise) {
-      fontListPromise = (async () => {
-        if (window.isSecureContext && typeof window.queryLocalFonts === 'function') {
-          try {
-            const fonts = await window.queryLocalFonts();
-            availableFonts = [...new Set(fonts
-              .map(font => font.family)
-              .filter(font => typeof font === 'string' && font.trim()))]
-              .sort((a, b) => a.localeCompare(b));
-            if (availableFonts.length > 0) {
-              fontListLoaded = true;
-              return;
-            }
-          } catch {
-            // Fall back when the browser does not support or allow local font access.
-          }
-        }
-
-        availableFonts = COMMON_FONT_FAMILIES;
-        fontListUsesFallback = true;
-        fontListLoaded = true;
-      })();
-    }
-    await fontListPromise;
   }
 
   async function initializeEditor() {
