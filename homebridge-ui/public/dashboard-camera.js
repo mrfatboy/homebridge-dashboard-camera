@@ -792,18 +792,71 @@
       label.appendChild(caption);
 
       let control;
+      let fieldContainer = null;
+      const isFontFamilyPicker = field.key === 'fontFamily';
       if (field.type === 'textarea') {
         control = document.createElement('textarea');
         control.rows = 3;
-      } else if (field.type === 'select') {
-        control = document.createElement('select');
-        const options = field.key === 'fontFamily' ? [...field.options] : field.options;
-        if (field.key === 'fontFamily' && !options.includes(String(element[field.key]))) {
+      } else if (field.type === 'select' && isFontFamilyPicker) {
+        fieldContainer = document.createElement('div');
+        fieldContainer.className = 'font-family-picker';
+
+        control = document.createElement('button');
+        control.type = 'button';
+        control.className = 'form-control property-control font-family-trigger';
+        control.textContent = String(element[field.key]);
+        control.setAttribute('aria-haspopup', 'listbox');
+        control.setAttribute('aria-expanded', 'false');
+
+        const menu = document.createElement('div');
+        menu.className = 'font-family-menu';
+        menu.setAttribute('role', 'listbox');
+        menu.hidden = true;
+
+        const options = [...field.options];
+        if (!options.includes(String(element[field.key]))) {
           options.unshift(String(element[field.key]));
         }
         for (const optionValue of options) {
-          const option = new Option(optionValue, optionValue);
-          control.add(option);
+          const option = document.createElement('button');
+          option.type = 'button';
+          option.className = 'font-family-option';
+          option.textContent = optionValue;
+          option.setAttribute('role', 'option');
+          option.setAttribute('aria-selected', String(optionValue === String(element[field.key])));
+          option.addEventListener('click', () => {
+            const current = findElement(selectedElementId);
+            if (!current || current.id !== element.id) return;
+            current[field.key] = optionValue;
+            control.textContent = optionValue;
+            menu.hidden = true;
+            control.setAttribute('aria-expanded', 'false');
+            menu.querySelectorAll('[role="option"]').forEach(item => {
+              item.setAttribute('aria-selected', String(item === option));
+            });
+            renderCanvas();
+            scheduleTemplateSave();
+            control.focus();
+          });
+          menu.appendChild(option);
+        }
+
+        control.addEventListener('click', () => {
+          const opening = menu.hidden;
+          menu.hidden = !opening;
+          control.setAttribute('aria-expanded', String(opening));
+        });
+        control.addEventListener('keydown', event => {
+          if (event.key === 'Escape' && !menu.hidden) {
+            menu.hidden = true;
+            control.setAttribute('aria-expanded', 'false');
+          }
+        });
+        fieldContainer.append(control, menu);
+      } else if (field.type === 'select') {
+        control = document.createElement('select');
+        for (const optionValue of field.options) {
+          control.add(new Option(optionValue, optionValue));
         }
       } else {
         control = document.createElement('input');
@@ -815,38 +868,36 @@
         }
       }
 
-      control.className = 'form-control property-control';
-      if (field.key === 'fontFamily') {
-        control.addEventListener('pointerdown', event => event.stopPropagation());
-        control.addEventListener('click', event => event.stopPropagation());
-      }
-      control.value = String(element[field.key]);
-      control.dataset.property = field.key;
-      const eventType = field.type === 'text' || field.type === 'textarea' || field.type === 'color'
-        ? 'input'
-        : 'change';
-      control.addEventListener(eventType, () => {
-        const current = findElement(selectedElementId);
-        if (!current || current.id !== element.id) {
-          return;
-        }
-
-        let value = control.value;
-        if (field.type === 'number') {
-          const numericValue = Number(value);
-          if (!Number.isFinite(numericValue)) {
+      if (!isFontFamilyPicker) {
+        control.className = 'form-control property-control';
+        control.value = String(element[field.key]);
+        control.dataset.property = field.key;
+        const eventType = field.type === 'text' || field.type === 'textarea' || field.type === 'color'
+          ? 'input'
+          : 'change';
+        control.addEventListener(eventType, () => {
+          const current = findElement(selectedElementId);
+          if (!current || current.id !== element.id) {
             return;
           }
-          value = Math.max(field.min, Math.min(field.max, numericValue));
-          control.value = String(value);
-        }
 
-        current[field.key] = value;
-        renderCanvas();
-        scheduleTemplateSave();
-      });
+          let value = control.value;
+          if (field.type === 'number') {
+            const numericValue = Number(value);
+            if (!Number.isFinite(numericValue)) {
+              return;
+            }
+            value = Math.max(field.min, Math.min(field.max, numericValue));
+            control.value = String(value);
+          }
 
-      label.appendChild(control);
+          current[field.key] = value;
+          renderCanvas();
+          scheduleTemplateSave();
+        });
+      }
+
+      label.appendChild(fieldContainer || control);
       propertiesFields.appendChild(label);
     }
 
@@ -1848,6 +1899,12 @@
       addClockButton.setAttribute('aria-expanded', 'false');
       dateFormatMenu.hidden = true;
       addDateButton.setAttribute('aria-expanded', 'false');
+    }
+    if (!event.target.closest('.font-family-picker')) {
+      document.querySelectorAll('.font-family-menu:not([hidden])').forEach(menu => {
+        menu.hidden = true;
+        menu.parentElement.querySelector('.font-family-trigger')?.setAttribute('aria-expanded', 'false');
+      });
     }
   });
   addDateButton.addEventListener('click', () => {
