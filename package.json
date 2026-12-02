@@ -2,7 +2,6 @@
   "name": "homebridge-dashboard-camera",
   "displayName": "Homebridge Dashboard Camera",
   "version": "0.1.0",
-  "private": true,
   "description": "Virtual HomeKit cameras that display configurable dashboard layouts.",
   "author": "mrfatboy",
   "license": "Apache-2.0",
@@ -27,6 +26,7 @@
     "config.schema.json",
     "README.md",
     "homebridge-ui",
+    "assets",
     "THIRD-PARTY-NOTICES.md"
   ],
   "engines": {
@@ -36,7 +36,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
-    "test": "npm run build && node --test"
+    "test": "npm run build && node --test",
+    "prepublishOnly": "npm run build"
   },
   "dependencies": {
     "ffmpeg-for-homebridge": "^2.2.2",
