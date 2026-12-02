@@ -1,6 +1,15 @@
 (() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
   let availableFonts = [];
+  let fontListLoaded = false;
+  let fontListUsesFallback = false;
+  let fontListPromise = null;
+  const COMMON_FONT_FAMILIES = [
+    'Arial', 'Arial Black', 'Calibri', 'Cambria', 'Comic Sans MS',
+    'Consolas', 'Courier New', 'Georgia', 'Impact', 'Lucida Console',
+    'Segoe UI', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana',
+    'system-ui', 'sans-serif', 'serif', 'monospace',
+  ];
   const WIDTH = 1920;
   const HEIGHT = 1080;
   const cameraSelect = document.getElementById('camera-select');
@@ -813,38 +822,57 @@
         menu.setAttribute('role', 'listbox');
         menu.hidden = true;
 
-        const options = [...field.options];
-        if (!options.includes(String(element[field.key]))) {
-          options.unshift(String(element[field.key]));
-        }
-        for (const optionValue of options) {
-          const option = document.createElement('button');
-          option.type = 'button';
-          option.className = 'font-family-option';
-          option.textContent = optionValue;
-          option.setAttribute('role', 'option');
-          option.setAttribute('aria-selected', String(optionValue === String(element[field.key])));
-          option.addEventListener('click', () => {
-            const current = findElement(selectedElementId);
-            if (!current || current.id !== element.id) return;
-            current[field.key] = optionValue;
-            control.textContent = optionValue;
-            menu.hidden = true;
-            control.setAttribute('aria-expanded', 'false');
-            menu.querySelectorAll('[role="option"]').forEach(item => {
-              item.setAttribute('aria-selected', String(item === option));
+        function populateFontMenu() {
+          menu.replaceChildren();
+          if (fontListUsesFallback) {
+            const note = document.createElement('div');
+            note.className = 'font-family-note';
+            note.textContent = 'Local font access is unavailable. These are common font choices, not a verified list of installed fonts.';
+            note.style.cssText = 'padding: 8px 10px; font-size: 12px; opacity: 0.75; white-space: normal;';
+            menu.appendChild(note);
+          }
+
+          const options = [...availableFonts];
+          if (!options.includes(String(element[field.key]))) {
+            options.unshift(String(element[field.key]));
+          }
+          for (const optionValue of options) {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'font-family-option';
+            option.textContent = optionValue;
+            option.setAttribute('role', 'option');
+            option.setAttribute('aria-selected', String(optionValue === String(element[field.key])));
+            option.addEventListener('click', () => {
+              const current = findElement(selectedElementId);
+              if (!current || current.id !== element.id) return;
+              current[field.key] = optionValue;
+              control.textContent = optionValue;
+              menu.hidden = true;
+              control.setAttribute('aria-expanded', 'false');
+              menu.querySelectorAll('[role="option"]').forEach(item => {
+                item.setAttribute('aria-selected', String(item === option));
+              });
+              renderCanvas();
+              scheduleTemplateSave();
+              control.focus();
             });
-            renderCanvas();
-            scheduleTemplateSave();
-            control.focus();
-          });
-          menu.appendChild(option);
+            menu.appendChild(option);
+          }
         }
 
-        control.addEventListener('click', () => {
+        control.addEventListener('click', async () => {
           const opening = menu.hidden;
           menu.hidden = !opening;
           control.setAttribute('aria-expanded', String(opening));
+          if (!opening || fontListLoaded) return;
+
+          const loading = document.createElement('div');
+          loading.className = 'font-family-note';
+          loading.textContent = 'Loading fonts…';
+          loading.style.cssText = 'padding: 8px 10px; font-size: 12px;';
+          menu.replaceChildren(loading);
+                if (!menu.hidden && menu.isConnected) populateFontMenu();
         });
         control.addEventListener('keydown', event => {
           if (event.key === 'Escape' && !menu.hidden) {
@@ -1700,16 +1728,31 @@
   }
 
   async function loadSystemFonts() {
-    if (!window.homebridge || typeof window.homebridge.request !== 'function') return;
-    try {
-      const response = await window.homebridge.request('/load-fonts');
-      availableFonts = Array.isArray(response?.fonts)
-        ? response.fonts.filter(font => typeof font === 'string' && font.trim())
-        : [];
-    } catch (error) {
-      availableFonts = [];
-      showError(error.message || 'Could not load system fonts.');
+    if (fontListLoaded) return;
+    if (!fontListPromise) {
+      fontListPromise = (async () => {
+        if (window.isSecureContext && typeof window.queryLocalFonts === 'function') {
+          try {
+            const fonts = await window.queryLocalFonts();
+            availableFonts = [...new Set(fonts
+              .map(font => font.family)
+              .filter(font => typeof font === 'string' && font.trim()))]
+              .sort((a, b) => a.localeCompare(b));
+            if (availableFonts.length > 0) {
+              fontListLoaded = true;
+              return;
+            }
+          } catch {
+            // Fall back when the browser does not support or allow local font access.
+          }
+        }
+
+        availableFonts = COMMON_FONT_FAMILIES;
+        fontListUsesFallback = true;
+        fontListLoaded = true;
+      })();
     }
+    await fontListPromise;
   }
 
   async function initializeEditor() {
