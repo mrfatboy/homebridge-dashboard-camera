@@ -860,7 +860,7 @@
       changeButton.type = 'button';
       changeButton.className = 'btn btn-secondary';
       changeButton.textContent = 'Change Icon';
-      changeButton.addEventListener('click', () => openIconPicker(element.id));
+      changeButton.addEventListener('click', () => openIconPicker(element.id, changeButton));
       propertiesFields.appendChild(changeButton);
     }
   }
@@ -1042,14 +1042,46 @@
     addIconButton.disabled = iconDefinitions.length === 0 || !activeCameraId;
   }
 
-  function openIconPicker(targetId = null) {
+  function positionDialogNearButton(dialog, button) {
+    const viewport = window.visualViewport;
+    const viewportLeft = viewport?.offsetLeft || 0;
+    const viewportTop = viewport?.offsetTop || 0;
+    const viewportWidth = viewport?.width || document.documentElement.clientWidth;
+    const viewportHeight = viewport?.height || document.documentElement.clientHeight;
+    const buttonRect = button.getBoundingClientRect();
+    const margin = 16;
+    const gap = 8;
+
+    dialog.style.left = '0';
+    dialog.style.top = '0';
+    dialog.style.right = 'auto';
+    dialog.style.bottom = 'auto';
+
+    const dialogRect = dialog.getBoundingClientRect();
+    const minLeft = viewportLeft + margin;
+    const maxLeft = viewportLeft + viewportWidth - dialogRect.width - margin;
+    const left = Math.max(minLeft, Math.min(viewportLeft + buttonRect.left, maxLeft));
+    const belowTop = viewportTop + buttonRect.bottom + gap;
+    const aboveTop = viewportTop + buttonRect.top - dialogRect.height - gap;
+    const maxTop = viewportTop + viewportHeight - dialogRect.height - margin;
+    const top = belowTop + dialogRect.height <= viewportTop + viewportHeight - margin
+      ? belowTop
+      : aboveTop >= viewportTop + margin
+        ? aboveTop
+        : Math.max(viewportTop + margin, Math.min(belowTop, maxTop));
+
+    dialog.style.left = `${left}px`;
+    dialog.style.top = `${top}px`;
+  }
+
+  function openIconPicker(targetId = null, anchor = addIconButton) {
     if (iconDefinitions.length === 0) return;
     iconPickerTargetId = targetId;
     iconSearchInput.value = '';
     iconCategorySelect.value = '';
     renderIconGallery();
     iconPickerDialog.showModal();
-    centerDialogInViewport(iconPickerDialog);
+    positionDialogNearButton(iconPickerDialog, anchor);
     iconSearchInput.focus();
   }
 
