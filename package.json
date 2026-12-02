@@ -40,6 +40,7 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
+    "font-list": "^2.1.0",
     "ffmpeg-for-homebridge": "^2.2.2",
     "sharp": "^0.35.6",
     "@homebridge/plugin-ui-utils": "^2.3.1"
