@@ -1,5 +1,6 @@
 (() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
+  let availableFonts = [];
   const WIDTH = 1920;
   const HEIGHT = 1080;
   const cameraSelect = document.getElementById('camera-select');
@@ -729,7 +730,7 @@
     const fields = element.type === 'text'
       ? [
           { key: 'text', label: 'Text', type: 'textarea' },
-          { key: 'fontFamily', label: 'Font family', type: 'text' },
+          { key: 'fontFamily', label: 'Font family', type: 'select', options: availableFonts },
           { key: 'fontSize', label: 'Font size', type: 'number', min: 12, max: 240 },
           { key: 'fontWeight', label: 'Font weight', type: 'select', options: ['normal', 'bold'] },
           { key: 'color', label: 'Text color', type: 'color' },
@@ -748,7 +749,7 @@
             { key: 'unit', label: 'Temperature unit', type: 'select', options: ['fahrenheit', 'celsius'] },
             { key: 'color', label: 'Text color', type: 'color' },
             { key: 'background', label: 'Background color', type: 'color' },
-            { key: 'fontFamily', label: 'Font family', type: 'text' },
+            { key: 'fontFamily', label: 'Font family', type: 'select', options: availableFonts },
           ]
       : element.type === 'date'
         ? [
@@ -796,7 +797,11 @@
         control.rows = 3;
       } else if (field.type === 'select') {
         control = document.createElement('select');
-        for (const optionValue of field.options) {
+        const options = field.key === 'fontFamily' ? [...field.options] : field.options;
+        if (field.key === 'fontFamily' && !options.includes(String(element[field.key]))) {
+          options.unshift(String(element[field.key]));
+        }
+        for (const optionValue of options) {
           const option = new Option(optionValue, optionValue);
           control.add(option);
         }
@@ -1639,7 +1644,21 @@
     });
   }
 
+  async function loadSystemFonts() {
+    if (!window.homebridge || typeof window.homebridge.request !== 'function') return;
+    try {
+      const response = await window.homebridge.request('/load-fonts');
+      availableFonts = Array.isArray(response?.fonts)
+        ? response.fonts.filter(font => typeof font === 'string' && font.trim())
+        : [];
+    } catch (error) {
+      availableFonts = [];
+      showError(error.message || 'Could not load system fonts.');
+    }
+  }
+
   async function initializeEditor() {
+    await loadSystemFonts();
     try {
       await loadIconCatalog();
     } catch (error) {
