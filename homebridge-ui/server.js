@@ -1,7 +1,6 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
-const { getFonts } = require('font-list');
 
 (async () => {
   const { HomebridgePluginUiServer } = await import('@homebridge/plugin-ui-utils');
@@ -192,25 +191,12 @@ const { getFonts } = require('font-list');
         'variables.json',
       );
       this.onRequest('/load-template', this.handleLoadTemplate.bind(this));
-      this.onRequest('/load-fonts', this.handleLoadFonts.bind(this));
       this.onRequest('/save-weather-location', this.handleSaveWeatherLocation.bind(this));
       this.onRequest('/load-weather-location', this.handleLoadWeatherLocation.bind(this));
       this.onRequest('/save-template', this.handleSaveTemplate.bind(this));
       this.onRequest('/load-variables', this.handleLoadVariables.bind(this));
       this.onRequest('/save-variables', this.handleSaveVariables.bind(this));
       this.ready();
-    }
-
-    async handleLoadFonts() {
-      if (!this.systemFontsPromise) {
-        this.systemFontsPromise = getFonts({ disableQuoting: true })
-          .then(fonts => [...new Set(fonts.filter(font => typeof font === 'string' && font.trim()))])
-          .catch(() => {
-            this.systemFontsPromise = null;
-            throw new Error('Could not load the system font list.');
-          });
-      }
-      return { fonts: await this.systemFontsPromise };
     }
 
     async handleLoadWeatherLocation() {
