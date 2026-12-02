@@ -816,6 +816,10 @@
       }
 
       control.className = 'form-control property-control';
+      if (field.key === 'fontFamily') {
+        control.addEventListener('pointerdown', event => event.stopPropagation());
+        control.addEventListener('click', event => event.stopPropagation());
+      }
       control.value = String(element[field.key]);
       control.dataset.property = field.key;
       const eventType = field.type === 'text' || field.type === 'textarea' || field.type === 'color'
