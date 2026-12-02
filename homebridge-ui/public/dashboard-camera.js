@@ -1756,7 +1756,6 @@
   }
 
   async function initializeEditor() {
-    await loadSystemFonts();
     try {
       await loadIconCatalog();
     } catch (error) {
