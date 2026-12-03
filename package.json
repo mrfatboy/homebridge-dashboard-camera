@@ -1,7 +1,7 @@
 {
   "name": "homebridge-dashboard-camera",
   "displayName": "Homebridge Dashboard Camera",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Virtual HomeKit cameras that display configurable dashboard layouts.",
   "author": "mrfatboy",
   "license": "Apache-2.0",

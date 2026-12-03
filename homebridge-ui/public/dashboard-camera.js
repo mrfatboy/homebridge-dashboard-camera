@@ -1,5 +1,6 @@
 (() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
+  const DEFAULT_FONT_FAMILY = 'Arial, sans-serif';
   const WIDTH = 1920;
   const HEIGHT = 1080;
   const cameraSelect = document.getElementById('camera-select');
@@ -309,15 +310,18 @@
         : element.type === 'date'
           ? (element.format === 'weekday' ? 'Tuesday, December 1, 2026' : element.format === 'numeric' ? '12/01/2026' : element.format === 'short' ? 'Dec 1, 2026' : 'December 1, 2026')
           : element.text;
-      const width = Math.max(element.fontSize * 2, displayText.length * element.fontSize * 0.62);
+      const lines = String(displayText).split(/\r\n|\r|\n/);
+      const longestLineLength = Math.max(...lines.map(line => line.length));
+      const width = Math.max(element.fontSize * 2, longestLineLength * element.fontSize * 0.62);
       const x = element.align === 'middle'
         ? element.x - width / 2
         : element.align === 'end' ? element.x - width : element.x;
+      const lineCount = element.type === 'text' ? String(displayText).split(/\r\n|\r|\n/).length : 1;
       return {
         x,
         y: element.y - element.fontSize,
         width,
-        height: element.fontSize * 1.25,
+        height: element.fontSize + (lineCount - 1) * element.fontSize * 1.2,
       };
     }
 
@@ -339,17 +343,26 @@
         x: element.x,
         y: element.y,
         fill: element.color,
-        'font-family': element.fontFamily,
         'font-size': element.fontSize,
         'font-weight': element.fontWeight,
         'text-anchor': element.align === 'middle' ? 'middle' : element.align === 'end' ? 'end' : 'start',
         'pointer-events': 'all',
       });
-      node.textContent = element.type === 'clock'
+      node.style.fontFamily = DEFAULT_FONT_FAMILY;
+      const displayText = element.type === 'clock'
         ? (element.format === '12h' ? '12:00:00 PM' : '00:00:00')
         : element.type === 'date'
           ? (element.format === 'weekday' ? 'Tuesday, December 1, 2026' : element.format === 'numeric' ? '12/01/2026' : element.format === 'short' ? 'Dec 1, 2026' : 'December 1, 2026')
           : element.text;
+      const lineHeight = element.fontSize * 1.2;
+      String(displayText).split(/\r\n|\r|\n/).forEach((line, index) => {
+        const lineNode = createElement('tspan', {
+          x: element.x,
+          dy: index === 0 ? 0 : lineHeight,
+        });
+        lineNode.textContent = line;
+        node.appendChild(lineNode);
+      });
     } else if (element.type === 'weather') {
       node = createElement('g', { 'pointer-events': 'all' });
       const weatherWidth = Math.max(300, Number(element.width) || 520);
@@ -363,23 +376,23 @@
         createElement('circle', { cx: 34, cy: 34, r: 15 }),
         createElement('path', { d: 'M34 2 V10 M34 58 V66 M2 34 H10 M58 34 H66 M11 11 L17 17 M51 51 L57 57 M57 11 L51 17 M17 51 L11 57' }),
       );
-      const heading = createElement('text', { x: element.x + 24, y: element.y + 76, fill: element.color, 'font-family': element.fontFamily, 'font-size': temperatureSize, 'font-weight': 'bold' });
+      const heading = createElement('text', { x: element.x + 24, y: element.y + 76, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': temperatureSize, 'font-weight': 'bold' });
       heading.textContent = element.unit === 'fahrenheit' ? '72°F' : '22°C';
-      const condition = createElement('text', { x: element.x + 24, y: element.y + 112, fill: element.color, 'font-family': element.fontFamily, 'font-size': conditionSize, 'font-weight': 'bold' });
+      const condition = createElement('text', { x: element.x + 24, y: element.y + 112, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': conditionSize, 'font-weight': 'bold' });
       condition.textContent = 'Sunny';
-      const forecastHighLabel = createElement('text', { x: element.x + 24, y: element.y + weatherHeight - 90, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize });
+      const forecastHighLabel = createElement('text', { x: element.x + 24, y: element.y + weatherHeight - 90, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': forecastSize });
       forecastHighLabel.textContent = 'High';
-      const forecastHighValue = createElement('text', { x: element.x + 260, y: element.y + weatherHeight - 90, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize, 'text-anchor': 'end' });
+      const forecastHighValue = createElement('text', { x: element.x + 260, y: element.y + weatherHeight - 90, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': forecastSize, 'text-anchor': 'end' });
       forecastHighValue.textContent = element.unit === 'fahrenheit' ? '76' : '24';
-      const forecastHighSuffix = createElement('text', { x: element.x + 270, y: element.y + weatherHeight - 90, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize });
+      const forecastHighSuffix = createElement('text', { x: element.x + 270, y: element.y + weatherHeight - 90, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': forecastSize });
       forecastHighSuffix.textContent = element.unit === 'fahrenheit' ? '°F' : '°C';
-      const forecastLowLabel = createElement('text', { x: element.x + 24, y: element.y + weatherHeight - 40, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize });
+      const forecastLowLabel = createElement('text', { x: element.x + 24, y: element.y + weatherHeight - 40, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': forecastSize });
       forecastLowLabel.textContent = 'Low';
-      const forecastLowValue = createElement('text', { x: element.x + 260, y: element.y + weatherHeight - 40, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize, 'text-anchor': 'end' });
+      const forecastLowValue = createElement('text', { x: element.x + 260, y: element.y + weatherHeight - 40, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': forecastSize, 'text-anchor': 'end' });
       forecastLowValue.textContent = element.unit === 'fahrenheit' ? '54' : '12';
-      const forecastLowSuffix = createElement('text', { x: element.x + 270, y: element.y + weatherHeight - 40, fill: element.color, 'font-family': element.fontFamily, 'font-size': forecastSize });
+      const forecastLowSuffix = createElement('text', { x: element.x + 270, y: element.y + weatherHeight - 40, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': forecastSize });
       forecastLowSuffix.textContent = element.unit === 'fahrenheit' ? '°F' : '°C';
-      const updated = createElement('text', { x: element.x + weatherWidth - 145, y: element.y + weatherHeight - 14, fill: element.color, 'font-family': element.fontFamily, 'font-size': 18 });
+      const updated = createElement('text', { x: element.x + weatherWidth - 145, y: element.y + weatherHeight - 14, fill: element.color, 'font-family': DEFAULT_FONT_FAMILY, 'font-size': 18 });
       updated.textContent = 'Updated 12:00 PM';
       node.append(rect, sun, heading, condition, forecastHighLabel, forecastHighValue, forecastHighSuffix, forecastLowLabel, forecastLowValue, forecastLowSuffix, updated);
     } else if (element.type === 'icon') {
@@ -729,11 +742,10 @@
     const fields = element.type === 'text'
       ? [
           { key: 'text', label: 'Text', type: 'textarea' },
-          { key: 'fontFamily', label: 'Font family', type: 'text' },
           { key: 'fontSize', label: 'Font size', type: 'number', min: 12, max: 240 },
           { key: 'fontWeight', label: 'Font weight', type: 'select', options: ['normal', 'bold'] },
           { key: 'color', label: 'Text color', type: 'color' },
-          { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'] },
+          { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'], optionLabels: { start: 'Left', middle: 'Center', end: 'Right' } },
         ]
       : element.type === 'clock'
         ? [
@@ -741,14 +753,13 @@
             { key: 'fontSize', label: 'Font size', type: 'number', min: 12, max: 240 },
             { key: 'fontWeight', label: 'Font weight', type: 'select', options: ['normal', 'bold'] },
             { key: 'color', label: 'Text color', type: 'color' },
-            { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'] },
+            { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'], optionLabels: { start: 'Left', middle: 'Center', end: 'Right' } },
           ]
       : element.type === 'weather'
         ? [
             { key: 'unit', label: 'Temperature unit', type: 'select', options: ['fahrenheit', 'celsius'] },
             { key: 'color', label: 'Text color', type: 'color' },
             { key: 'background', label: 'Background color', type: 'color' },
-            { key: 'fontFamily', label: 'Font family', type: 'text' },
           ]
       : element.type === 'date'
         ? [
@@ -756,7 +767,7 @@
             { key: 'fontSize', label: 'Font size', type: 'number', min: 12, max: 240 },
             { key: 'fontWeight', label: 'Font weight', type: 'select', options: ['normal', 'bold'] },
             { key: 'color', label: 'Text color', type: 'color' },
-            { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'] },
+            { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'], optionLabels: { start: 'Left', middle: 'Center', end: 'Right' } },
           ]
       : element.type === 'circle'
         ? [
@@ -797,8 +808,7 @@
       } else if (field.type === 'select') {
         control = document.createElement('select');
         for (const optionValue of field.options) {
-          const option = new Option(optionValue, optionValue);
-          control.add(option);
+          control.add(new Option(field.optionLabels?.[optionValue] || optionValue, optionValue));
         }
       } else {
         control = document.createElement('input');
@@ -810,32 +820,34 @@
         }
       }
 
-      control.className = 'form-control property-control';
-      control.value = String(element[field.key]);
-      control.dataset.property = field.key;
-      const eventType = field.type === 'text' || field.type === 'textarea' || field.type === 'color'
-        ? 'input'
-        : 'change';
-      control.addEventListener(eventType, () => {
-        const current = findElement(selectedElementId);
-        if (!current || current.id !== element.id) {
-          return;
-        }
-
-        let value = control.value;
-        if (field.type === 'number') {
-          const numericValue = Number(value);
-          if (!Number.isFinite(numericValue)) {
+      {
+        control.className = 'form-control property-control';
+        control.value = String(element[field.key]);
+        control.dataset.property = field.key;
+        const eventType = field.type === 'text' || field.type === 'textarea' || field.type === 'color'
+          ? 'input'
+          : 'change';
+        control.addEventListener(eventType, () => {
+          const current = findElement(selectedElementId);
+          if (!current || current.id !== element.id) {
             return;
           }
-          value = Math.max(field.min, Math.min(field.max, numericValue));
-          control.value = String(value);
-        }
 
-        current[field.key] = value;
-        renderCanvas();
-        scheduleTemplateSave();
-      });
+          let value = control.value;
+          if (field.type === 'number') {
+            const numericValue = Number(value);
+            if (!Number.isFinite(numericValue)) {
+              return;
+            }
+            value = Math.max(field.min, Math.min(field.max, numericValue));
+            control.value = String(value);
+          }
+
+          current[field.key] = value;
+          renderCanvas();
+          scheduleTemplateSave();
+        });
+      }
 
       label.appendChild(control);
       propertiesFields.appendChild(label);
@@ -860,7 +872,7 @@
       changeButton.type = 'button';
       changeButton.className = 'btn btn-secondary';
       changeButton.textContent = 'Change Icon';
-      changeButton.addEventListener('click', () => openIconPicker(element.id));
+      changeButton.addEventListener('click', () => openIconPicker(element.id, changeButton));
       propertiesFields.appendChild(changeButton);
     }
   }
@@ -907,7 +919,7 @@
         x: 160,
         y: 180,
         text: 'New text',
-        fontFamily: 'Arial, sans-serif',
+        fontFamily: DEFAULT_FONT_FAMILY,
         fontSize: 64,
         fontWeight: 'bold',
         color: '#ffffff',
@@ -926,15 +938,15 @@
       };
     } else if (type === 'weather') {
       element = { id: createId(), type: 'weather', x: 160, y: 180, width: 520, height: 260,
-        unit: 'fahrenheit', color: '#ffffff', background: '#26364a', fontFamily: 'Arial, sans-serif' };
+        unit: 'fahrenheit', color: '#ffffff', background: '#26364a', fontFamily: DEFAULT_FONT_FAMILY };
     } else if (type === 'clock') {
       element = { id: createId(), type: 'clock', x: 160, y: 180,
-        format: clockFormat === '24h' ? '24h' : '12h', fontFamily: 'Arial, sans-serif',
+        format: clockFormat === '24h' ? '24h' : '12h', fontFamily: DEFAULT_FONT_FAMILY,
         fontSize: 72, fontWeight: 'bold', color: '#ffffff', align: 'start' };
     } else if (type === 'date') {
       element = { id: createId(), type: 'date', x: 160, y: 180,
         format: ['long', 'short', 'numeric', 'weekday'].includes(dateFormat) ? dateFormat : 'long',
-        fontFamily: 'Arial, sans-serif', fontSize: 48, fontWeight: 'bold',
+        fontFamily: DEFAULT_FONT_FAMILY, fontSize: 48, fontWeight: 'bold',
         color: '#ffffff', align: 'start' };
     } else if (type === 'circle') {
       element = {
@@ -1042,14 +1054,45 @@
     addIconButton.disabled = iconDefinitions.length === 0 || !activeCameraId;
   }
 
-  function openIconPicker(targetId = null) {
+  function positionDialogNearRect(dialog, anchorRect) {
+    const viewport = window.visualViewport;
+    const viewportLeft = viewport?.offsetLeft || 0;
+    const viewportTop = viewport?.offsetTop || 0;
+    const viewportWidth = viewport?.width || document.documentElement.clientWidth;
+    const viewportHeight = viewport?.height || document.documentElement.clientHeight;
+    const margin = 16;
+    const gap = 8;
+
+    dialog.style.left = '0';
+    dialog.style.top = '0';
+    dialog.style.right = 'auto';
+    dialog.style.bottom = 'auto';
+
+    const dialogRect = dialog.getBoundingClientRect();
+    const minLeft = viewportLeft + margin;
+    const maxLeft = viewportLeft + viewportWidth - dialogRect.width - margin;
+    const left = Math.max(minLeft, Math.min(viewportLeft + anchorRect.left, maxLeft));
+    const belowTop = viewportTop + anchorRect.bottom + gap;
+    const aboveTop = viewportTop + anchorRect.top - dialogRect.height - gap;
+    const maxTop = viewportTop + viewportHeight - dialogRect.height - margin;
+    const top = belowTop + dialogRect.height <= viewportTop + viewportHeight - margin
+      ? belowTop
+      : aboveTop >= viewportTop + margin
+        ? aboveTop
+        : Math.max(viewportTop + margin, Math.min(belowTop, maxTop));
+
+    dialog.style.left = `${left}px`;
+    dialog.style.top = `${top}px`;
+  }
+
+  function openIconPicker(targetId = null, anchor = addIconButton) {
     if (iconDefinitions.length === 0) return;
     iconPickerTargetId = targetId;
     iconSearchInput.value = '';
     iconCategorySelect.value = '';
     renderIconGallery();
     iconPickerDialog.showModal();
-    centerDialogInViewport(iconPickerDialog);
+    positionDialogNearRect(iconPickerDialog, anchor.getBoundingClientRect());
     iconSearchInput.focus();
   }
 
@@ -1153,12 +1196,12 @@
     dialog.style.top = `${top}px`;
   }
 
-  function openTextEditor(element) {
+  function openTextEditor(element, anchorRect) {
     selectedElementId = element.id;
     textEditorInput.value = element.text;
     renderCanvas();
     textEditorDialog.showModal();
-    centerDialogInViewport(textEditorDialog);
+    positionDialogNearRect(textEditorDialog, anchorRect);
     textEditorInput.focus();
     textEditorInput.select();
   }
@@ -1186,7 +1229,7 @@
         lastTextPointerDown = null;
         dragState = null;
         event.preventDefault();
-        openTextEditor(clickedElement);
+        openTextEditor(clickedElement, elementNode.getBoundingClientRect());
         return;
       }
     } else {

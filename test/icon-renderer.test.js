@@ -18,6 +18,44 @@ function createTemplate(elements) {
   };
 }
 
+test('dashboard SVG renderer preserves multiline text, blank lines, alignment, and escaped characters', () => {
+  const svg = renderTemplateSvg(createTemplate([{
+    id: 'multiline-text',
+    type: 'text',
+    x: 320,
+    y: 240,
+    text: 'First line\n\nThird <line> & final',
+    fontFamily: 'Arial, sans-serif',
+    fontSize: 40,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    align: 'middle',
+  }]));
+
+  assert.match(svg, /text-anchor="middle"/);
+  assert.match(svg, /<tspan x="320" dy="0">First line<\/tspan>/);
+  assert.match(svg, /<tspan x="320" dy="48"><\/tspan>/);
+  assert.match(svg, /<tspan x="320" dy="48">Third &lt;line&gt; &amp; final<\/tspan>/);
+});
+
+test('dashboard SVG renderer splits newlines introduced by variable values', () => {
+  const svg = renderTemplateSvg(createTemplate([{
+    id: 'variable-multiline-text',
+    type: 'text',
+    x: 100,
+    y: 120,
+    text: '{{status}}',
+    fontFamily: 'Arial, sans-serif',
+    fontSize: 24,
+    fontWeight: 'normal',
+    color: '#ffffff',
+    align: 'start',
+  }]), { status: 'Open\nClosed' });
+
+  assert.match(svg, /<tspan x="100" dy="0">Open<\/tspan>/);
+  assert.match(svg, /<tspan x="100" dy="28\.799999999999997">Closed<\/tspan>/);
+});
+
 test('bundled dashboard icon catalog has unique, usable definitions', () => {
   assert.ok(DASHBOARD_ICONS.size > 0);
 

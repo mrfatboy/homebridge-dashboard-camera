@@ -145,17 +145,24 @@ function safeColor(value: string, fallback: string): string {
 function renderText(element: TextElement, variables: DashboardVariables): string {
   const align = element.align === 'middle' ? 'middle' : element.align === 'end' ? 'end' : 'start';
   const fontFamily = escapeXml(element.fontFamily || DEFAULT_FONT);
+  const x = safeNumber(element.x);
+  const fontSize = Math.max(1, safeNumber(element.fontSize, 24));
+  const lineHeight = fontSize * 1.2;
+  const lines = resolveDashboardText(element.text, variables).split(/\r\n|\r|\n/);
+  const tspans = lines.map((line, index) =>
+    `<tspan x="${x}" dy="${index === 0 ? 0 : lineHeight}">${escapeXml(line)}</tspan>`
+  ).join('');
   return [
     '<text',
-    ` x="${safeNumber(element.x)}"`,
+    ` x="${x}"`,
     ` y="${safeNumber(element.y)}"`,
     ` fill="${safeColor(element.color, '#ffffff')}"`,
     ` font-family="${fontFamily}"`,
-    ` font-size="${Math.max(1, safeNumber(element.fontSize, 24))}"`,
+    ` font-size="${fontSize}"`,
     ` font-weight="${element.fontWeight === 'bold' ? 'bold' : 'normal'}"`,
     ` text-anchor="${align}"`,
     '>',
-    escapeXml(resolveDashboardText(element.text, variables)),
+    tspans,
     '</text>',
   ].join('');
 }

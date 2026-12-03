@@ -75,6 +75,9 @@ The following example shows how you can arrange text, rectangles, circles, and l
 
 This example is composed of the editor's supported text, rectangle, circle, and line elements. It does not use image elements.
 
+<img src="assets/dashboard-iphone.jpg" alt="Example Homebridge dashboard in Home app" width="25%">
+
+
 ## Variables
 
 Variables let you display information that changes over time.
