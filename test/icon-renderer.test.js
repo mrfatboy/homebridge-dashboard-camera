@@ -24,7 +24,7 @@ test('dashboard SVG renderer preserves multiline text, blank lines, alignment, a
     type: 'text',
     x: 320,
     y: 240,
-    text: 'First line\\n\\nThird <line> & final',
+    text: 'First line\n\nThird <line> & final',
     fontFamily: 'Arial, sans-serif',
     fontSize: 40,
     fontWeight: 'bold',
@@ -33,9 +33,9 @@ test('dashboard SVG renderer preserves multiline text, blank lines, alignment, a
   }]));
 
   assert.match(svg, /text-anchor="middle"/);
-  assert.match(svg, /<tspan x="320" dy="0">First line<\\/tspan>/);
-  assert.match(svg, /<tspan x="320" dy="48"><\\/tspan>/);
-  assert.match(svg, /<tspan x="320" dy="48">Third &lt;line&gt; &amp; final<\\/tspan>/);
+  assert.match(svg, /<tspan x="320" dy="0">First line<\/tspan>/);
+  assert.match(svg, /<tspan x="320" dy="48"><\/tspan>/);
+  assert.match(svg, /<tspan x="320" dy="48">Third &lt;line&gt; &amp; final<\/tspan>/);
 });
 
 test('dashboard SVG renderer splits newlines introduced by variable values', () => {
@@ -50,10 +50,10 @@ test('dashboard SVG renderer splits newlines introduced by variable values', () 
     fontWeight: 'normal',
     color: '#ffffff',
     align: 'start',
-  }]), { status: 'Open\\nClosed' });
+  }]), { status: 'Open\nClosed' });
 
-  assert.match(svg, /<tspan x="100" dy="0">Open<\\/tspan>/);
-  assert.match(svg, /<tspan x="100" dy="28\.799999999999997">Closed<\\/tspan>/);
+  assert.match(svg, /<tspan x="100" dy="0">Open<\/tspan>/);
+  assert.match(svg, /<tspan x="100" dy="28\.799999999999997">Closed<\/tspan>/);
 });
 
 test('bundled dashboard icon catalog has unique, usable definitions', () => {
