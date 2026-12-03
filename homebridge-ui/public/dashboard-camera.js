@@ -314,11 +314,12 @@
       const x = element.align === 'middle'
         ? element.x - width / 2
         : element.align === 'end' ? element.x - width : element.x;
+      const lineCount = element.type === 'text' ? String(displayText).split(/\r\n|\r|\n/).length : 1;
       return {
         x,
         y: element.y - element.fontSize,
         width,
-        height: element.fontSize * 1.25,
+        height: element.fontSize + (lineCount - 1) * element.fontSize * 1.2,
       };
     }
 
@@ -346,11 +347,20 @@
         'pointer-events': 'all',
       });
       node.style.fontFamily = DEFAULT_FONT_FAMILY;
-      node.textContent = element.type === 'clock'
+      const displayText = element.type === 'clock'
         ? (element.format === '12h' ? '12:00:00 PM' : '00:00:00')
         : element.type === 'date'
           ? (element.format === 'weekday' ? 'Tuesday, December 1, 2026' : element.format === 'numeric' ? '12/01/2026' : element.format === 'short' ? 'Dec 1, 2026' : 'December 1, 2026')
           : element.text;
+      const lineHeight = element.fontSize * 1.2;
+      String(displayText).split(/\r\n|\r|\n/).forEach((line, index) => {
+        const lineNode = createElement('tspan', {
+          x: element.x,
+          dy: index === 0 ? 0 : lineHeight,
+        });
+        lineNode.textContent = line;
+        node.appendChild(lineNode);
+      });
     } else if (element.type === 'weather') {
       node = createElement('g', { 'pointer-events': 'all' });
       const weatherWidth = Math.max(300, Number(element.width) || 520);
