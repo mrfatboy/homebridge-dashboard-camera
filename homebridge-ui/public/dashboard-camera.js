@@ -310,7 +310,9 @@
         : element.type === 'date'
           ? (element.format === 'weekday' ? 'Tuesday, December 1, 2026' : element.format === 'numeric' ? '12/01/2026' : element.format === 'short' ? 'Dec 1, 2026' : 'December 1, 2026')
           : element.text;
-      const width = Math.max(element.fontSize * 2, displayText.length * element.fontSize * 0.62);
+      const lines = String(displayText).split(/\r\n|\r|\n/);
+      const longestLineLength = Math.max(...lines.map(line => line.length));
+      const width = Math.max(element.fontSize * 2, longestLineLength * element.fontSize * 0.62);
       const x = element.align === 'middle'
         ? element.x - width / 2
         : element.align === 'end' ? element.x - width : element.x;
