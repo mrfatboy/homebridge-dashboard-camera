@@ -733,7 +733,7 @@
           { key: 'fontSize', label: 'Font size', type: 'number', min: 12, max: 240 },
           { key: 'fontWeight', label: 'Font weight', type: 'select', options: ['normal', 'bold'] },
           { key: 'color', label: 'Text color', type: 'color' },
-          { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'] },
+          { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'], optionLabels: { start: 'Left', middle: 'Center', end: 'Right' } },
         ]
       : element.type === 'clock'
         ? [
@@ -741,7 +741,7 @@
             { key: 'fontSize', label: 'Font size', type: 'number', min: 12, max: 240 },
             { key: 'fontWeight', label: 'Font weight', type: 'select', options: ['normal', 'bold'] },
             { key: 'color', label: 'Text color', type: 'color' },
-            { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'] },
+            { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'], optionLabels: { start: 'Left', middle: 'Center', end: 'Right' } },
           ]
       : element.type === 'weather'
         ? [
@@ -755,7 +755,7 @@
             { key: 'fontSize', label: 'Font size', type: 'number', min: 12, max: 240 },
             { key: 'fontWeight', label: 'Font weight', type: 'select', options: ['normal', 'bold'] },
             { key: 'color', label: 'Text color', type: 'color' },
-            { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'] },
+            { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'], optionLabels: { start: 'Left', middle: 'Center', end: 'Right' } },
           ]
       : element.type === 'circle'
         ? [
@@ -796,7 +796,7 @@
       } else if (field.type === 'select') {
         control = document.createElement('select');
         for (const optionValue of field.options) {
-          control.add(new Option(optionValue, optionValue));
+          control.add(new Option(field.optionLabels?.[optionValue] || optionValue, optionValue));
         }
       } else {
         control = document.createElement('input');
