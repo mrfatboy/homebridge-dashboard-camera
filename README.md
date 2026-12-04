@@ -2,7 +2,7 @@
 
 Create custom dashboard cameras in Homebridge and view them in Apple Home.
 
-Homebridge Dashboard Camera creates virtual HomeKit cameras that display dashboards instead of traditional camera footage. Design your own dashboard using text, icons, rectangles, circles, and lines, then display live information using variables.
+Homebridge Dashboard Camera creates virtual HomeKit cameras that display dashboards instead of traditional camera footage. Design your own dashboard using text, icons, images, rectangles, circles, and lines, then display live information using variables.
 
 ## Automatic Updates vs. User-Provided Data
 
