@@ -98,6 +98,19 @@ export interface WeatherElement {
   fontFamily: string;
 }
 
+export interface ImageElement {
+  visible?: boolean;
+  id: string;
+  type: 'image';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  assetId: string;
+  /** Populated from persistent image storage when a template is loaded for rendering. */
+  dataUri?: string;
+}
+
 export interface DateElement {
   visible?: boolean;
   id: string;
@@ -112,4 +125,4 @@ export interface DateElement {
   align: 'start' | 'middle' | 'end';
 }
 
-export type DashboardElement = TextElement | RectangleElement | LineElement | IconElement | CircleElement | ClockElement | DateElement | WeatherElement;
+export type DashboardElement = TextElement | RectangleElement | LineElement | IconElement | CircleElement | ClockElement | DateElement | WeatherElement | ImageElement;

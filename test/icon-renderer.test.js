@@ -235,6 +235,33 @@ test('saved dashboard templates reject unknown icon names', async () => {
 });
 
 
+test('dashboard SVG renderer draws an uploaded image with its configured dimensions', () => {
+  const dataUri = 'data:image/png;base64,iVBORw0KGgo=';
+  const svg = renderTemplateSvg(createTemplate([{ id: 'test-image', type: 'image', x: 24, y: 32,
+    width: 320, height: 180, assetId: '00000000-0000-4000-8000-000000000000.png', dataUri }]));
+  assert.match(svg, /<image x="24" y="32" width="320" height="180"/);
+  assert.match(svg, /href="data:image\/png;base64,iVBORw0KGgo="/);
+});
+
+test('saved dashboard templates load image assets from the persistent images directory', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'dashboard-camera-images-'));
+  const storageFile = path.join(directory, 'templates.json');
+  const imageDirectory = path.join(directory, 'images');
+  const assetId = '00000000-0000-4000-8000-000000000000.png';
+  const imageBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  try {
+    await fs.mkdir(imageDirectory);
+    await fs.writeFile(path.join(imageDirectory, assetId), imageBytes);
+    await fs.writeFile(storageFile, JSON.stringify({ version: 1, cameras: { TestCamera: { background: '#18212f', elements: [
+      { id: 'saved-image', type: 'image', x: 10, y: 20, width: 300, height: 200, assetId, visible: true },
+    ] } } }));
+    const template = await loadDashboardTemplate(storageFile, 'TestCamera');
+    assert.equal(template.elements[0].type, 'image');
+    assert.equal(template.elements[0].assetId, assetId);
+    assert.equal(template.elements[0].dataUri, `data:image/png;base64,${imageBytes.toString('base64')}`);
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
+
 test('dashboard SVG renderer draws a circle with configured fill and outline', () => {
   const svg = renderTemplateSvg(createTemplate([{
     id: 'test-circle',
