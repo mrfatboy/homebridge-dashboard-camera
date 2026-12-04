@@ -307,11 +307,7 @@
       };
     }
 
-    if (element.type === 'image') {
-      const dataUri = imageDataUris.get(element.assetId);
-      node = createElement('image', { x: element.x, y: element.y, width: element.width, height: element.height,
-        href: dataUri || '', preserveAspectRatio: 'xMidYMid meet', 'pointer-events': 'all' });
-    } else if (element.type === 'text' || element.type === 'clock' || element.type === 'date') {
+    if (element.type === 'text' || element.type === 'clock' || element.type === 'date') {
       const displayText = element.type === 'clock'
         ? (element.format === '12h' ? '12:00:00 PM' : '00:00:00')
         : element.type === 'date'
@@ -345,7 +341,11 @@
   function drawElement(element) {
     let node;
 
-    if (element.type === 'text' || element.type === 'clock' || element.type === 'date') {
+    if (element.type === 'image') {
+      const dataUri = imageDataUris.get(element.assetId);
+      node = createElement('image', { x: element.x, y: element.y, width: element.width, height: element.height,
+        href: dataUri || '', preserveAspectRatio: 'xMidYMid meet', 'pointer-events': 'all' });
+    } else if (element.type === 'text' || element.type === 'clock' || element.type === 'date') {
       node = createElement('text', {
         x: element.x,
         y: element.y,
