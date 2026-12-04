@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing version tag to publish as a GitHub Release (for example, v0.1.0)"
+        description: "Version tag to create if missing and publish as a GitHub Release (for example, v0.1.0)"
         required: true
         type: string
 
@@ -21,7 +21,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Validate release tag
+      - name: Validate and create release tag
         env:
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
@@ -42,9 +42,14 @@ jobs:
 
           git fetch origin main --tags
 
-          if ! git rev-parse --verify --quiet "refs/tags/$RELEASE_TAG^{commit}" >/dev/null; then
-            echo "::error::Tag '$RELEASE_TAG' does not exist on GitHub."
-            exit 1
+          if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
+            echo "Tag '$RELEASE_TAG' already exists; checking its target."
+          else
+            echo "Creating annotated tag '$RELEASE_TAG' on the latest origin/main commit."
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$RELEASE_TAG" origin/main -m "Release $RELEASE_TAG"
+            git push origin "refs/tags/$RELEASE_TAG"
           fi
 
           TAG_COMMIT="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
