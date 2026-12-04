@@ -15,7 +15,7 @@ const { randomUUID } = require('node:crypto');
   const MAX_TEXT_LENGTH = 1000;
   const MAX_STORAGE_BYTES = 2 * 1024 * 1024;
   const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-  const IMAGE_ASSET_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(?:jpg|png)$/i;
+  const IMAGE_ASSET_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png)$/i;
   const ICON_NAMES = new Set(require('./public/icons.json').map(icon => icon.name));
 
   function invalid(message) {
@@ -429,6 +429,25 @@ const { randomUUID } = require('node:crypto');
       return { template: stored ? validateTemplate(stored) : null };
     }
 
+    async removeUnusedImages(store) {
+      const referenced = new Set();
+      for (const camera of Object.values(store.cameras)) {
+        if (!Array.isArray(camera?.elements)) continue;
+        for (const element of camera.elements) {
+          if (element?.type === 'image' && typeof element.assetId === 'string'
+            && IMAGE_ASSET_PATTERN.test(element.assetId)) referenced.add(element.assetId);
+        }
+      }
+      let entries;
+      try { entries = await fs.readdir(this.imageDirectory); }
+      catch (error) {
+        if (error.code === 'ENOENT') return;
+        throw new Error('Could not clean up unused dashboard images.');
+      }
+      await Promise.all(entries.filter(name => IMAGE_ASSET_PATTERN.test(name) && !referenced.has(name))
+        .map(name => fs.rm(path.join(this.imageDirectory, name), { force: true })));
+    }
+
     async handleSaveTemplate(payload) {
       const cameraId = typeof payload?.cameraId === 'string' ? payload.cameraId.trim() : '';
       if (!CAMERA_ID_PATTERN.test(cameraId)) {
@@ -460,6 +479,7 @@ const { randomUUID } = require('node:crypto');
         throw new Error('Could not save the dashboard template. Check Homebridge storage permissions.');
       }
 
+      await this.removeUnusedImages(store);
       return { saved: true };
     }
   }
