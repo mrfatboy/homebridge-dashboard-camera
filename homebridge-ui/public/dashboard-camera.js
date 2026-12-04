@@ -1025,22 +1025,22 @@
         reader.onerror = () => reject(new Error('Could not read the selected image.'));
         reader.readAsDataURL(file);
       });
-      const response = await window.homebridge.request('/upload-image', { dataUrl });
       const dimensions = await new Promise((resolve, reject) => {
         const image = new Image();
         image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight });
         image.onerror = () => reject(new Error('The selected image could not be decoded.'));
         image.src = dataUrl;
       });
-      const scale = Math.min(1, 640 / dimensions.width, 360 / dimensions.height);
-      const width = Math.max(1, Math.round(dimensions.width * scale));
-      const height = Math.max(1, Math.round(dimensions.height * scale));
-      imageDataUris.set(response.assetId, dataUrl);
       const template = currentTemplate();
       if (template.elements.length >= 500) {
         showError('A dashboard cannot contain more than 500 elements.');
         return;
       }
+      const scale = Math.min(1, 640 / dimensions.width, 360 / dimensions.height);
+      const width = Math.max(1, Math.round(dimensions.width * scale));
+      const height = Math.max(1, Math.round(dimensions.height * scale));
+      const response = await window.homebridge.request('/upload-image', { dataUrl });
+      imageDataUris.set(response.assetId, dataUrl);
       const element = { id: createId(), type: 'image', x: 160, y: 180, width, height, assetId: response.assetId, visible: true };
       template.elements.push(element);
       selectedElementId = element.id;
