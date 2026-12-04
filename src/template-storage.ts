@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 
 import { isDashboardIconName } from './icon-catalog.js';
 import type { DashboardElement, DashboardTemplate } from './template-types.js';
@@ -21,12 +22,24 @@ function isColor(value: unknown): value is string {
   return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
 }
 
+const IMAGE_ASSET_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png)$/i;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
 function validateElement(value: unknown): DashboardElement {
   if (!isRecord(value)
     || typeof value.id !== 'string'
     || !/^[a-zA-Z0-9_-]{1,64}$/.test(value.id)
     || (value.visible !== undefined && typeof value.visible !== 'boolean')) {
     throw new Error('Saved dashboard template contains an invalid element.');
+  }
+
+  if (value.type === 'image'
+    && isFiniteNumber(value.x) && isFiniteNumber(value.y)
+    && isFiniteNumber(value.width) && value.width >= 1 && value.width <= 1920
+    && isFiniteNumber(value.height) && value.height >= 1 && value.height <= 1080
+    && typeof value.assetId === 'string' && IMAGE_ASSET_PATTERN.test(value.assetId)) {
+    return { id: value.id, type: 'image', x: value.x, y: value.y, width: value.width,
+      height: value.height, assetId: value.assetId, visible: value.visible !== false };
   }
 
   if (value.type === 'text'
@@ -220,6 +233,21 @@ export async function loadDashboardTemplate(
     ids.add(validated.id);
     return validated;
   });
+
+  const imageDirectory = path.join(path.dirname(storageFile), 'images');
+  for (const element of elements) {
+    if (element.type !== 'image') continue;
+    try {
+      const image = await readFile(path.join(imageDirectory, element.assetId));
+      if (image.length > MAX_IMAGE_BYTES) continue;
+      const mimeType = element.assetId.endsWith('.png') ? 'image/png' : 'image/jpeg';
+      element.dataUri = `data:${mimeType};base64,${image.toString('base64')}`;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw new Error('Could not read a saved dashboard image.');
+      }
+    }
+  }
 
   return {
     version: 1,

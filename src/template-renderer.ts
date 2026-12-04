@@ -14,6 +14,7 @@ import type {
   DateElement,
   WeatherElement,
   IconElement,
+  ImageElement,
   LineElement,
   RectangleElement,
   TextElement,
@@ -184,6 +185,11 @@ function renderRectangle(element: RectangleElement): string {
   ].join('');
 }
 
+function renderImage(element: ImageElement): string {
+  if (!element.dataUri || !/^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(element.dataUri)) return '';
+  return `<image x="${safeNumber(element.x)}" y="${safeNumber(element.y)}" width="${Math.max(1, safeNumber(element.width, 1))}" height="${Math.max(1, safeNumber(element.height, 1))}" href="${element.dataUri}" preserveAspectRatio="xMidYMid meet"/>`;
+}
+
 function renderCircle(element: CircleElement): string {
   return [
     '<circle',
@@ -304,6 +310,8 @@ function renderElement(element: DashboardElement, variables: DashboardVariables,
       return renderText({ ...element, type: 'text', text: formatDashboardDate(now, element.format) }, variables);
     case 'weather':
       return renderWeather(element, weather);
+    case 'image':
+      return renderImage(element);
   }
 }
 

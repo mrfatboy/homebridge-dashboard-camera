@@ -27,6 +27,8 @@
   const addCircleButton = document.getElementById('add-circle');
   const addLineButton = document.getElementById('add-line');
   const addIconButton = document.getElementById('add-icon');
+  const addImageButton = document.getElementById('add-image');
+  const imageFileInput = document.getElementById('image-file-input');
   const addClockButton = document.getElementById('add-clock');
   const clockFormatMenu = document.getElementById('clock-format-menu');
   const clockFormatButtons = [...clockFormatMenu.querySelectorAll('[data-clock-format]')];
@@ -64,6 +66,7 @@
   const cancelDeleteVariableButton = document.getElementById('cancel-delete-variable');
 
   const templates = new Map();
+  const imageDataUris = new Map();
   const loadedCameraIds = new Set();
   const cameraVariables = new Map();
   let iconDefinitions = [];
@@ -286,7 +289,7 @@
   }
 
   function elementBounds(element) {
-    if (element.type === 'weather') return { x: element.x, y: element.y, width: element.width, height: element.height };
+    if (element.type === 'weather' || element.type === 'image') return { x: element.x, y: element.y, width: element.width, height: element.height };
     if (element.type === 'icon') {
       return { x: element.x, y: element.y, width: element.size, height: element.size };
     }
@@ -338,7 +341,11 @@
   function drawElement(element) {
     let node;
 
-    if (element.type === 'text' || element.type === 'clock' || element.type === 'date') {
+    if (element.type === 'image') {
+      const dataUri = imageDataUris.get(element.assetId);
+      node = createElement('image', { x: element.x, y: element.y, width: element.width, height: element.height,
+        href: dataUri || '', preserveAspectRatio: 'xMidYMid meet', 'pointer-events': 'all' });
+    } else if (element.type === 'text' || element.type === 'clock' || element.type === 'date') {
       node = createElement('text', {
         x: element.x,
         y: element.y,
@@ -603,6 +610,7 @@
       return text ? `Text: ${text}` : 'Text';
     }
     if (element.type === 'weather') return 'Weather';
+    if (element.type === 'image') return 'Image';
     if (element.type === 'clock') return `Clock (${element.format === '12h' ? '12 hour' : '24 hour'})`;
     if (element.type === 'date') return `Date (${element.format})`;
     if (element.type === 'icon') {
@@ -768,6 +776,11 @@
             { key: 'fontWeight', label: 'Font weight', type: 'select', options: ['normal', 'bold'] },
             { key: 'color', label: 'Text color', type: 'color' },
             { key: 'align', label: 'Alignment', type: 'select', options: ['start', 'middle', 'end'], optionLabels: { start: 'Left', middle: 'Center', end: 'Right' } },
+          ]
+      : element.type === 'image'
+        ? [
+            { key: 'width', label: 'Width', type: 'number', min: 1, max: 1920 },
+            { key: 'height', label: 'Height', type: 'number', min: 1, max: 1080 },
           ]
       : element.type === 'circle'
         ? [
@@ -992,6 +1005,52 @@
     renderProperties();
     scheduleTemplateSave();
     showStatus(`Added ${type}. Drag to move; drag the handle to resize.`);
+  }
+
+  async function addImageFromFile(file) {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
+      showError('Choose a JPG or PNG image.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showError('Images must be 5 MB or smaller.');
+      return;
+    }
+    if (!currentTemplate()) return;
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Could not read the selected image.'));
+        reader.readAsDataURL(file);
+      });
+      const dimensions = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight });
+        image.onerror = () => reject(new Error('The selected image could not be decoded.'));
+        image.src = dataUrl;
+      });
+      const template = currentTemplate();
+      if (template.elements.length >= 500) {
+        showError('A dashboard cannot contain more than 500 elements.');
+        return;
+      }
+      const scale = Math.min(1, 640 / dimensions.width, 360 / dimensions.height);
+      const width = Math.max(1, Math.round(dimensions.width * scale));
+      const height = Math.max(1, Math.round(dimensions.height * scale));
+      const response = await window.homebridge.request('/upload-image', { dataUrl });
+      imageDataUris.set(response.assetId, dataUrl);
+      const element = { id: createId(), type: 'image', x: 160, y: 180, width, height, assetId: response.assetId, visible: true };
+      template.elements.push(element);
+      selectedElementId = element.id;
+      renderCanvas();
+      renderProperties();
+      scheduleTemplateSave();
+      showStatus('Added image. Drag to position and use the resize handle to change its size.');
+    } catch (error) {
+      showError(error.message || 'Could not add the selected image.');
+    }
   }
 
   function renderIconGallery() {
@@ -1301,6 +1360,11 @@
       element.height = Math.max(20, Math.min(HEIGHT - element.y, original.height + dy));
     } else if (element.type === 'text' || element.type === 'clock' || element.type === 'date') {
       element.fontSize = Math.max(12, Math.min(240, original.fontSize + dy));
+    } else if (element.type === 'image') {
+      const ratio = original.height / original.width;
+      const width = Math.max(1, Math.min(WIDTH - element.x, original.width + dx));
+      element.width = width;
+      element.height = Math.max(1, Math.min(HEIGHT - element.y, width * ratio));
     } else if (element.type === 'weather') {
       element.width = Math.max(300, Math.min(WIDTH - element.x, original.width + dx));
       element.height = Math.max(180, Math.min(HEIGHT - element.y, original.height + dy));
@@ -1569,6 +1633,15 @@
       loadedCameraIds.add(cameraId);
       if (response?.template) {
         templates.set(cameraId, response.template);
+        for (const element of response.template.elements) {
+          if (element.type !== 'image') continue;
+          try {
+            const imageResponse = await window.homebridge.request('/load-image', { assetId: element.assetId });
+            if (typeof imageResponse?.dataUrl === 'string') imageDataUris.set(element.assetId, imageResponse.dataUrl);
+          } catch (error) {
+            showError(`Could not load a dashboard image: ${error.message || 'Unknown error'}`);
+          }
+        }
         selectedElementId = null;
         renderCanvas();
         renderProperties();
@@ -1603,6 +1676,7 @@
       dateFormatButtons.forEach(button => { button.disabled = true; });
       clockFormatButtons.forEach(button => { button.disabled = true; });
       addIconButton.disabled = true;
+      addImageButton.disabled = true;
       addRectangleButton.disabled = true;
       addCircleButton.disabled = true;
       addLineButton.disabled = true;
@@ -1631,6 +1705,7 @@
     addWeatherButton.disabled = true;
     clockFormatButtons.forEach(button => { button.disabled = true; });
     addIconButton.disabled = true;
+    addImageButton.disabled = true;
     addRectangleButton.disabled = true;
     addCircleButton.disabled = true;
     addLineButton.disabled = true;
@@ -1645,6 +1720,7 @@
       dateFormatButtons.forEach(button => { button.disabled = !loaded; });
       clockFormatButtons.forEach(button => { button.disabled = !loaded; });
       addIconButton.disabled = !loaded || iconDefinitions.length === 0;
+      addImageButton.disabled = !loaded;
       addRectangleButton.disabled = !loaded;
       addCircleButton.disabled = !loaded;
       addLineButton.disabled = !loaded;
@@ -1868,6 +1944,12 @@
     }
   });
   addIconButton.addEventListener('click', () => openIconPicker());
+  addImageButton.addEventListener('click', () => imageFileInput.click());
+  imageFileInput.addEventListener('change', () => {
+    const file = imageFileInput.files?.[0];
+    void addImageFromFile(file);
+    imageFileInput.value = '';
+  });
   iconSearchInput.addEventListener('input', renderIconGallery);
   iconCategorySelect.addEventListener('change', renderIconGallery);
   cancelIconPickerButton.addEventListener('click', () => {

@@ -2,7 +2,7 @@
 
 Create custom dashboard cameras in Homebridge and view them in Apple Home.
 
-Homebridge Dashboard Camera creates virtual HomeKit cameras that display dashboards instead of traditional camera footage. Design your own dashboard using text, icons, rectangles, circles, and lines, then display live information using variables.
+Homebridge Dashboard Camera creates virtual HomeKit cameras that display dashboards instead of traditional camera footage. Design your own dashboard using text, icons, images, rectangles, circles, and lines, then display live information using variables.
 
 ## Automatic Updates vs. User-Provided Data
 
@@ -15,7 +15,8 @@ The plugin provides the API; you choose the automation method that best fits you
 ## Features
 
 - **Multiple dashboard cameras** – Create and manage independent dashboard cameras.
-- **Visual dashboard editor** – Add text, icons, rectangles, circles, lines, digital clocks, dates, and weather cards to create your dashboard.
+- **Visual dashboard editor** – Add text, icons, images, rectangles, circles, lines, digital clocks, dates, and weather cards to create your dashboard.
+- **Custom image elements** – Upload JPG or PNG images up to 5 MB directly to the canvas, then position and resize them like other dashboard elements.
 - **Curated icon gallery** – Search and browse bundled Lucide outline icons with visual previews.
 - **Customizable elements** – Change colors, fonts, sizes, alignment, and other properties.
 - **Duplicate elements** – Copy a selected dashboard element to quickly reuse its design and properties.
@@ -23,6 +24,10 @@ The plugin provides the API; you choose the automation method that best fits you
 - **Local date and time** – Display the Homebridge host's current date and time, with selectable formats and automatic updates.
 - **Local weather** – Display current conditions, temperature, and today's high and low using the dashboard computer's detected location.
 - **Automatic saving** – Dashboard changes are saved automatically.
+
+### Images
+
+Use **Add Image** in the dashboard editor toolbar to add a JPG or PNG image to the selected camera's canvas. Select an image from your computer; files must be 5 MB or smaller. The editor validates the image before uploading it to Homebridge storage and adding it to the dashboard. New images are placed on the canvas, where you can drag them to position them and use the resize handle to adjust their dimensions. Image elements are saved with the dashboard layout, while the image files are stored separately in Homebridge storage.
 - **Variables** – Display changing information such as garage door status, temperature, or other values.
 - **Live updates** – Changes to dashboard templates and variables appear in active HomeKit streams without reconnecting.
 - **HTTP API** – Read and update dashboard variables from other applications and automation systems.
@@ -35,7 +40,7 @@ Open the Homebridge Dashboard Camera settings in Homebridge Config UI X to acces
 You can:
 
 1. Select a camera.
-2. Add text, icons, rectangles, circles, and lines.
+2. Add text, icons, images, rectangles, circles, and lines.
 3. Choose icons from the searchable visual gallery.
 4. Add a digital clock, date, or local weather card.
 5. Customize element colors, sizes, and other properties.

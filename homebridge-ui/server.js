@@ -14,6 +14,8 @@ const { randomUUID } = require('node:crypto');
   const MAX_ELEMENTS = 500;
   const MAX_TEXT_LENGTH = 1000;
   const MAX_STORAGE_BYTES = 2 * 1024 * 1024;
+  const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+  const IMAGE_ASSET_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png)$/i;
   const ICON_NAMES = new Set(require('./public/icons.json').map(icon => icon.name));
 
   function invalid(message) {
@@ -76,6 +78,16 @@ const { randomUUID } = require('node:crypto');
           align: item.align,
           visible,
         });
+      } else if (item.type === 'image') {
+        if (typeof item.assetId !== 'string' || !IMAGE_ASSET_PATTERN.test(item.assetId)) {
+          invalid('The template contains an invalid image reference.');
+        }
+        template.elements.push({ id: item.id, type: 'image',
+          x: boundedNumber(item.x, 0, 1920, 'image.x'),
+          y: boundedNumber(item.y, 0, 1080, 'image.y'),
+          width: boundedNumber(item.width, 1, 1920, 'image.width'),
+          height: boundedNumber(item.height, 1, 1080, 'image.height'),
+          assetId: item.assetId, visible });
       } else if (item.type === 'icon') {
         if (typeof item.name !== 'string' || !ICON_NAMES.has(item.name)) {
           invalid('The template contains an unsupported icon.');
@@ -180,6 +192,7 @@ const { randomUUID } = require('node:crypto');
         'homebridge-dashboard-camera',
         'templates.json',
       );
+      this.imageDirectory = path.join(this.homebridgeStoragePath, 'homebridge-dashboard-camera', 'images');
       this.weatherLocationFile = path.join(
         this.homebridgeStoragePath,
         'homebridge-dashboard-camera',
@@ -191,6 +204,8 @@ const { randomUUID } = require('node:crypto');
         'variables.json',
       );
       this.onRequest('/load-template', this.handleLoadTemplate.bind(this));
+      this.onRequest('/upload-image', this.handleUploadImage.bind(this));
+      this.onRequest('/load-image', this.handleLoadImage.bind(this));
       this.onRequest('/save-weather-location', this.handleSaveWeatherLocation.bind(this));
       this.onRequest('/load-weather-location', this.handleLoadWeatherLocation.bind(this));
       this.onRequest('/save-template', this.handleSaveTemplate.bind(this));
@@ -370,6 +385,39 @@ const { randomUUID } = require('node:crypto');
       return { saved: true, variables };
     }
 
+    async handleUploadImage(payload) {
+      const dataUrl = payload?.dataUrl;
+      if (typeof dataUrl !== 'string' || dataUrl.length > Math.ceil(MAX_IMAGE_BYTES * 4 / 3) + 64) {
+        invalid('Choose a JPG or PNG image no larger than 5 MB.');
+      }
+      const match = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl);
+      if (!match) invalid('Only JPG and PNG images are supported.');
+      const buffer = Buffer.from(match[2], 'base64');
+      if (buffer.length === 0 || buffer.length > MAX_IMAGE_BYTES) invalid('The image must be no larger than 5 MB.');
+      const isPng = match[1] === 'png';
+      const validPng = buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+      const validJpeg = buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+      if ((isPng && !validPng) || (!isPng && !validJpeg)) invalid('The selected file is not a valid JPG or PNG image.');
+      const assetId = `${randomUUID()}.${isPng ? 'png' : 'jpg'}`;
+      await fs.mkdir(this.imageDirectory, { recursive: true, mode: 0o700 });
+      await fs.writeFile(path.join(this.imageDirectory, assetId), buffer, { flag: 'wx', mode: 0o600 });
+      return { assetId };
+    }
+
+    async handleLoadImage(payload) {
+      const assetId = payload?.assetId;
+      if (typeof assetId !== 'string' || !IMAGE_ASSET_PATTERN.test(assetId)) invalid('The image reference is invalid.');
+      let image;
+      try { image = await fs.readFile(path.join(this.imageDirectory, assetId)); }
+      catch (error) {
+        if (error.code === 'ENOENT') invalid('The saved dashboard image could not be found.');
+        throw new Error('Could not read the saved dashboard image.');
+      }
+      if (image.length > MAX_IMAGE_BYTES) invalid('The saved dashboard image exceeds the 5 MB limit.');
+      const mimeType = assetId.endsWith('.png') ? 'image/png' : 'image/jpeg';
+      return { dataUrl: `data:${mimeType};base64,${image.toString('base64')}` };
+    }
+
     async handleLoadTemplate(payload) {
       const cameraId = typeof payload?.cameraId === 'string' ? payload.cameraId.trim() : '';
       if (!CAMERA_ID_PATTERN.test(cameraId)) {
@@ -379,6 +427,25 @@ const { randomUUID } = require('node:crypto');
       const store = await this.readStore();
       const stored = Object.hasOwn(store.cameras, cameraId) ? store.cameras[cameraId] : null;
       return { template: stored ? validateTemplate(stored) : null };
+    }
+
+    async removeUnusedImages(store) {
+      const referenced = new Set();
+      for (const camera of Object.values(store.cameras)) {
+        if (!Array.isArray(camera?.elements)) continue;
+        for (const element of camera.elements) {
+          if (element?.type === 'image' && typeof element.assetId === 'string'
+            && IMAGE_ASSET_PATTERN.test(element.assetId)) referenced.add(element.assetId);
+        }
+      }
+      let entries;
+      try { entries = await fs.readdir(this.imageDirectory); }
+      catch (error) {
+        if (error.code === 'ENOENT') return;
+        throw new Error('Could not clean up unused dashboard images.');
+      }
+      await Promise.all(entries.filter(name => IMAGE_ASSET_PATTERN.test(name) && !referenced.has(name))
+        .map(name => fs.rm(path.join(this.imageDirectory, name), { force: true })));
     }
 
     async handleSaveTemplate(payload) {
@@ -412,6 +479,7 @@ const { randomUUID } = require('node:crypto');
         throw new Error('Could not save the dashboard template. Check Homebridge storage permissions.');
       }
 
+      await this.removeUnusedImages(store);
       return { saved: true };
     }
   }
